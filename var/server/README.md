@@ -14,3 +14,5 @@ Web chạy trong Ubuntu (WSL) trên PC, thư mục `/srv/tt-social`.
 | Bản sao lưu dữ liệu | `/srv/tt-social/backups` (mỗi ngày lúc 3:30, và trước mỗi lần cập nhật) |
 
 Windows tự bật máy chủ khi đăng nhập: Task Scheduler → `TT Social - may chu web` (chạy `D:\WSL\khoi-dong-tt-social.vbs`). PC tắt thì web tắt.
+
+Các tệp nginx, docker-compose, systemd trong thư mục này không tự cài khi cập nhật: sửa xong phải chép tay vào máy chủ.
