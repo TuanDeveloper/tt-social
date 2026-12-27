@@ -1363,10 +1363,11 @@ export class PostsService {
     orgId: string,
     body: CreatePostDto,
     creationMethod: CreationMethod,
-    keepGroup = false
+    keepGroup = false,
+    // posts saved one by one that belong together
+    batchId = uuidv4()
   ): Promise<any[]> {
     const postList = [];
-    const batchId = uuidv4();
 
     // the server keeps no videos: a copy of an old post has only its cover
     if (

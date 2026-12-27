@@ -141,6 +141,11 @@ interface StoreState {
   setStripLinks: (id: string, stripLinks: boolean) => void;
   stripLinks: Record<string, boolean>;
   setComments: (comments: boolean | 'no-media') => void;
+  // every channel previewed at once, each in the element set for it
+  previewAll: boolean;
+  setPreviewAll: (previewAll: boolean) => void;
+  previewTargets: Record<string, HTMLElement>;
+  setPreviewTarget: (id: string, element: HTMLElement | null) => void;
 }
 
 const initialState = {
@@ -166,10 +171,26 @@ const initialState = {
   internal: [] as Internal[],
   chars: {},
   stripLinks: {},
+  previewAll: false,
+  previewTargets: {} as Record<string, HTMLElement>,
 };
 
 export const useLaunchStore = create<StoreState>()((set) => ({
   ...initialState,
+  setPreviewAll: (previewAll: boolean) => set(() => ({ previewAll })),
+  setPreviewTarget: (id: string, element: HTMLElement | null) =>
+    set((state) => {
+      // called again on every render of the element
+      if ((state.previewTargets[id] || null) === element) {
+        return state;
+      }
+      const { [id]: removed, ...previewTargets } = state.previewTargets;
+      return {
+        previewTargets: element
+          ? { ...previewTargets, [id]: element }
+          : previewTargets,
+      };
+    }),
   setCurrent: (current: string) =>
     set((state) => ({
       current: current,

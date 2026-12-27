@@ -82,6 +82,9 @@ import {
   useMediaSettingsValues,
 } from '@gitroom/frontend/components/new-launch/media.settings.section';
 
+import { AllPreviews } from '@gitroom/frontend/components/new-launch/all.previews';
+import { useWideScreen } from '@gitroom/frontend/components/new-launch/use.wide.screen';
+
 export const ManageModal: FC<AddEditModalProps> = (props) => {
   const t = useT();
   const fetch = useFetch();
@@ -117,6 +120,8 @@ export const ManageModal: FC<AddEditModalProps> = (props) => {
     channelDates,
     setChannelDate,
     stripLinks,
+    previewAll,
+    setPreviewAll,
   } = useLaunchStore(
     useShallow((state) => ({
       hide: state.hide,
@@ -136,8 +141,13 @@ export const ManageModal: FC<AddEditModalProps> = (props) => {
       locked: state.locked,
       activateExitButton: state.activateExitButton,
       stripLinks: state.stripLinks,
+      previewAll: state.previewAll,
+      setPreviewAll: state.setPreviewAll,
     }))
   );
+  // phones have no room for it, they keep one channel at a time
+  const wide = useWideScreen();
+  const showAll = wide && previewAll && selectedIntegrations.length > 1;
   // the other channels of an existing post show and move only their own date
   const channelDate = channelDates[current];
   const pickerDate = channelDate || date;
@@ -1166,10 +1176,35 @@ export const ManageModal: FC<AddEditModalProps> = (props) => {
             creationMethod={existingData?.posts?.[0]?.creationMethod}
             size="sm"
           />
+          {selectedIntegrations.length > 1 && (
+            <button
+              type="button"
+              aria-pressed={showAll}
+              onClick={() => {
+                // the settings of a channel are read again when they show
+                setShowSettings(false);
+                setPreviewAll(!showAll);
+              }}
+              className={clsx(
+                'ms-auto flex items-center h-[44px] px-[18px] rounded-[14px] border text-[14px] font-[600] transition-colors hover:border-textItemFocused hover:text-textItemFocused',
+                showAll
+                  ? 'border-textItemFocused bg-boxFocused text-textItemFocused'
+                  : 'border-newTableBorder bg-newBgColorInner'
+              )}
+            >
+              {showAll
+                ? t('composer_edit_each', 'Edit each channel')
+                : t('composer_preview_all', 'Preview all {{count}} channels', {
+                    count: selectedIntegrations.length,
+                  })}
+            </button>
+          )}
         </div>
         <div className="flex-1 min-h-0 flex gap-[20px] tablet:gap-[14px] px-[28px] pb-[28px] tablet:px-[16px] tablet:pb-[16px] mobile:contents">
+          {showAll && <AllPreviews />}
           <div
             className={clsx(
+              showAll && 'hidden',
               'tt-rise order-2 flex flex-col flex-1 min-w-0 rounded-[24px] overflow-hidden border border-newTableBorder bg-newBgColorInner mobile:animate-none mobile:rounded-none mobile:border-0 mobile:overflow-visible mobile:order-none',
               mobileTab === 'preview' && 'mobile:flex-none'
             )}
@@ -1312,6 +1347,7 @@ export const ManageModal: FC<AddEditModalProps> = (props) => {
           </div>
           <div
             className={clsx(
+              showAll && 'hidden',
               // a phone standing next to the text
               'tt-rise order-1 w-[400px] tablet:w-[300px] mobile:!w-full shrink-0 flex flex-col rounded-[40px] mobile:rounded-none overflow-hidden border-[3px] border-newTableBorder mobile:border-0 bg-newBgColor mobile:bg-transparent mobile:animate-none mobile:order-none mobile:flex-1',
               mobileTab === 'edit' && 'mobile:hidden'

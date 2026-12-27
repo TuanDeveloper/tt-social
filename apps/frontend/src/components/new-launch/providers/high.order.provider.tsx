@@ -87,6 +87,8 @@ export const withProvider = function <T extends object>(params: {
       setChars,
       setComments,
       setHide,
+      setPreviewAll,
+      previewTarget,
     } = useLaunchStore(
       useShallow((state) => ({
         date: state.channelDates[props.id] || state.date,
@@ -96,6 +98,8 @@ export const withProvider = function <T extends object>(params: {
         internal: state.internal.find((p) => p.integration.id === props.id),
         integrations: state.selectedIntegrations,
         setHide: state.setHide,
+        setPreviewAll: state.setPreviewAll,
+        previewTarget: state.previewTargets[props.id],
         allIntegrations: state.integrations,
         justCurrent: state.current,
         current: state.current === props.id,
@@ -267,14 +271,35 @@ export const withProvider = function <T extends object>(params: {
         fix: () => {
           setCurrent(props.id);
           setHide(true);
+          setPreviewAll(false);
           form.trigger();
         },
         preview: () => {
           setCurrent(props.id);
           setHide(true);
+          setPreviewAll(false);
         },
       }),
       [value]
+    );
+
+    const Preview = CustomPreviewComponent || GeneralPreviewComponent;
+    const preview = value?.[0]?.content?.length ? (
+      <Preview
+        maximumCharacters={
+          typeof maximumCharacters === 'number'
+            ? maximumCharacters
+            : maximumCharacters(
+                JSON.parse(
+                  selectedIntegration.integration.additionalSettings || '[]'
+                )
+              )
+        }
+      />
+    ) : (
+      <div>
+        {t('start_writing_your_post', 'Start writing your post for a preview')}
+      </div>
     );
 
     return (
@@ -297,48 +322,12 @@ export const withProvider = function <T extends object>(params: {
               !current && 'hidden'
             )}
           >
-            {current &&
-              (tab === 0 ||
-                (!SettingsComponent && !data?.internalPlugs?.length)) &&
-              !value?.[0]?.content?.length && (
-                <div>
-                  {t(
-                    'start_writing_your_post',
-                    'Start writing your post for a preview'
-                  )}
-                </div>
-              )}
-            {current &&
-              (tab === 0 ||
-                (!SettingsComponent && !data?.internalPlugs?.length)) &&
-              !!value?.[0]?.content?.length &&
-              (CustomPreviewComponent ? (
-                <CustomPreviewComponent
-                  maximumCharacters={
-                    typeof maximumCharacters === 'number'
-                      ? maximumCharacters
-                      : maximumCharacters(
-                          JSON.parse(
-                            selectedIntegration.integration
-                              .additionalSettings || '[]'
-                          )
-                        )
-                  }
-                />
-              ) : (
-                <GeneralPreviewComponent
-                  maximumCharacters={
-                    typeof maximumCharacters === 'number'
-                      ? maximumCharacters
-                      : maximumCharacters(
-                          JSON.parse(
-                            selectedIntegration.integration
-                              .additionalSettings || '[]'
-                          )
-                        )
-                  }
-                />
-              ))}
+            {previewTarget
+              ? createPortal(preview, previewTarget)
+              : current &&
+                (tab === 0 ||
+                  (!SettingsComponent && !data?.internalPlugs?.length)) &&
+                preview}
             {(SettingsComponent ||
               !!data?.internalPlugs?.length ||
               hasAutomations) &&

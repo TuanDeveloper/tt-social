@@ -13,6 +13,7 @@ import {
 } from '@gitroom/nestjs-libraries/chat/auth.context';
 import type { SocialPlatform } from '@gitroom/nestjs-libraries/integrations/integration.manager';
 import { POSTS_WIDGET_URI } from '@gitroom/nestjs-libraries/chat/ui/posts.widget';
+import { v4 as uuidv4 } from 'uuid';
 import dayjs from 'dayjs';
 import utc from 'dayjs/plugin/utc';
 import {
@@ -121,6 +122,10 @@ A single LinkedIn post with one comment
 20 Facebook posts each on individual days without comments
 - socialPost array length will be 20
 - postsAndComments array length will be one
+
+The same video or text on several channels
+- one call, socialPost has one item per channel, all with the same date: they show as one post in the calendar
+- never call this tool once per channel
 
 Do not use this to update or delete existing posts.
 On success, each item in output contains a previewUrl the user can open to see the post.
@@ -327,6 +332,22 @@ If validation fails, the result contains output.errors describing what to fix; t
           }
         }
 
+        // the posts of one day, one per channel, are the same post on several
+        // channels: the calendar and the editor show them together
+        const batches: { day: string; id: string; channels: string[] }[] = [];
+        const batchOf = (post: { date: string; integrationId: string }) => {
+          const day = dayjs.utc(post.date).format('YYYY-MM-DD');
+          let batch = batches.find(
+            (p) => p.day === day && !p.channels.includes(post.integrationId)
+          );
+          if (!batch) {
+            batch = { day, id: uuidv4(), channels: [] };
+            batches.push(batch);
+          }
+          batch.channels.push(post.integrationId);
+          return batch.id;
+        };
+
         for (const post of inputData.socialPost) {
           const integration = integrations[post.integrationId];
 
@@ -366,7 +387,7 @@ If validation fails, the result contains output.errors describing what to fix; t
                 })),
               },
             ],
-          }, 'MCP');
+          }, 'MCP', false, batchOf(post));
           // Same public preview page the calendar "Preview Post" button opens.
           finalOutput.push(
             ...output.map((p) => ({

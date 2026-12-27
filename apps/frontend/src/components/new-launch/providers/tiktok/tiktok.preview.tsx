@@ -11,10 +11,10 @@ import { VideoOrImage } from '@gitroom/react/helpers/video.or.image';
 const TikTokItem: FC<{ icon: ReactNode; num: string }> = ({ icon, num }) => {
   return (
     <div className="flex items-center flex-col">
-      <div className="w-[29px] h-[29px] rounded-full bg-bgTiktokItem flex justify-center items-center text-bgTiktokItemIcon">
+      <div className="w-[29px] h-[29px] rounded-full bg-black/40 flex justify-center items-center text-white">
         {icon}
       </div>
-      <div className="text-[8px] font-[700] text-bgTiktokItemIcon">{num}</div>
+      <div className="text-[8px] font-[700] text-white">{num}</div>
     </div>
   );
 };
@@ -62,8 +62,9 @@ export const TiktokPreview: FC<{
     return { text: finalValue, images: p.image };
   });
   return (
-    <div className="p-[15px] absolute left-0 top-0 w-full h-full flex justify-center bg-newBgColorInner">
-      <div className="relative">
+    // like the app: the video fills the phone, the text and buttons are on it
+    <div className="absolute left-0 top-0 w-full h-full overflow-hidden bg-black">
+      <div className="w-full h-full">
         <SliderComponent
           list={renderContent?.[0]?.images.map((image, index) => (
             <a
@@ -75,16 +76,16 @@ export const TiktokPreview: FC<{
               <VideoOrImage autoplay={true} src={mediaDir.set(image.path)} />
             </a>
           ))}
-          className="h-full bg-black aspect-[calc(9/16)] rounded-[3px] overflow-hidden"
+          className="w-full h-full bg-black [&>a]:block [&>a]:h-full"
         />
-        <div className="absolute pointer-events-none w-full h-full start-0 top-0 px-[12px] py-[25px] justify-end items-start text-white flex flex-col">
+        <div className="absolute pointer-events-none w-full start-0 bottom-0 ps-[14px] pe-[64px] pt-[60px] pb-[22px] items-start text-white flex flex-col bg-gradient-to-t from-black/70 to-transparent">
           <div className="text-[14px] font-[500]">@{integration?.name}</div>
-          <div dir="auto" className="text-[13px] font-[400] whitespace-pre-line line-clamp-6 w-full"
+          <div dir="auto" className="text-[13px] font-[400] whitespace-pre-line break-words line-clamp-6 w-full"
             dangerouslySetInnerHTML={{ __html: renderContent?.[0]?.text || '' }}
           />
         </div>
       </div>
-      <div className="flex flex-col justify-end gap-[10px] ml-[18px]">
+      <div className="absolute end-[14px] bottom-[22px] flex flex-col items-center gap-[12px]">
         <div className="relative">
           <img
             src={integration?.picture || '/no-picture.jpg'}

@@ -176,6 +176,7 @@ export const AddEditModalInnerInner: FC<AddEditModalProps> = (props) => {
     setRepeater,
     selectedIntegrations,
     setChannelDate,
+    setPreviewAll,
   } = useLaunchStore(
     useShallow((state) => ({
       reset: state.reset,
@@ -189,6 +190,7 @@ export const AddEditModalInnerInner: FC<AddEditModalProps> = (props) => {
       setRepeater: state.setRepeater,
       selectedIntegrations: state.selectedIntegrations,
       setChannelDate: state.setChannelDate,
+      setPreviewAll: state.setPreviewAll,
     }))
   );
 
@@ -227,6 +229,8 @@ export const AddEditModalInnerInner: FC<AddEditModalProps> = (props) => {
         }
       }
       setCurrent(existingData.integration);
+      // a post of several channels opens on all of them
+      setPreviewAll(!!existingData.siblings?.length);
     } else {
       setEditor('normal');
     }
