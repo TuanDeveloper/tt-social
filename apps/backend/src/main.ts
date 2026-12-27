@@ -122,6 +122,8 @@ async function start() {
     Logger.log(`🚀 Backend is running on: http://localhost:${port}`);
   } catch (e) {
     Logger.error(`Backend failed to start on port ${port}`, e);
+    // the databases may still be starting: end, so the service starts it again
+    process.exit(1);
   }
 }
 

@@ -4,7 +4,7 @@
 # back, and not tried again until there is a newer one.
 set -euo pipefail
 root=/srv/tt-social
-branch=production
+branch=${BRANCH:-production}
 exec 9>"$root/deploy.lock"
 flock -n 9 || exit 0
 
@@ -52,7 +52,7 @@ start() {
   sudo systemctl restart tt-backend tt-orchestrator tt-frontend
 }
 healthy() {
-  for _ in $(seq 60); do
+  for _ in $(seq 36); do
     if curl -fsS -o /dev/null -m 5 http://127.0.0.1:13100/auth/can-register &&
       curl -fsS -o /dev/null -m 5 http://127.0.0.1:14200/auth/login &&
       systemctl is-active -q tt-orchestrator; then

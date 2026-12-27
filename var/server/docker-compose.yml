@@ -44,6 +44,8 @@ services:
       POSTGRES_SEEDS: temporal-postgres
       # searches run in PostgreSQL, Elasticsearch would need 1 GB more
       ENABLE_ES: 'false'
+      # its samples use up the 3 text fields PostgreSQL has
+      SKIP_ADD_CUSTOM_SEARCH_ATTRIBUTES: 'true'
     ports: ['127.0.0.1:17233:7233']
 volumes:
   postgres:
