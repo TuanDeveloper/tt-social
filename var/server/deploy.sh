@@ -30,11 +30,19 @@ cd "$new"
 ln -s "$root/env" .env
 export CI=true
 pnpm install --frozen-lockfile >"$root/deploy.log" 2>&1 || fail install
-for app in backend orchestrator frontend; do
+build() {
   NODE_OPTIONS=--max-old-space-size=4096 NEXT_TELEMETRY_DISABLED=1 \
-    pnpm --filter "./apps/$app" run build >>"$root/deploy.log" 2>&1 ||
-    fail "build $app"
-done
+    node_modules/.bin/dotenv -e "$root/env" -- \
+    pnpm --filter "./apps/$1" run build >"$root/build-$1.log" 2>&1
+}
+build backend &
+backend=$!
+build orchestrator &
+orchestrator=$!
+wait $backend || fail "build backend"
+wait $orchestrator || fail "build orchestrator"
+# alone, it needs the most memory
+build frontend || fail "build frontend"
 # the build cache is not needed to run
 rm -rf apps/frontend/.next/cache
 
