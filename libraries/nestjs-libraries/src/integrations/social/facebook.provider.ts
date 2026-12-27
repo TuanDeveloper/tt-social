@@ -41,6 +41,11 @@ const openAsBlob = (fs as any).openAsBlob as (path: string) => Promise<Blob>;
 
 export const META_GRAPH_API_VERSION = 'v25.0';
 
+// Facebook refuses a big request with an empty 413 (60 MB passed, 169 MB did
+// not), so a longer video of this machine is sent in the parts Facebook asks for
+const SINGLE_VIDEO_REQUEST = 50 * 1024 * 1024;
+const VIDEO_PART_RETRIES = 5;
+
 // Graph's reaction keys, in the order and with the names Facebook shows them
 const reactionNames = {
   like: 'Like',
@@ -120,6 +125,14 @@ export class FacebookProvider extends SocialAbstract implements SocialProvider {
         value: string;
       }
     | undefined {
+    // comes with an empty body
+    if (status === 413) {
+      return {
+        type: 'bad-body' as const,
+        value: 'The file is too large for Facebook',
+      };
+    }
+
     // Access token validation errors - require re-authentication
     if (body.indexOf('Error validating access token') > -1) {
       return {
@@ -638,6 +651,130 @@ export class FacebookProvider extends SocialAbstract implements SocialProvider {
     return { method: 'POST', body: form };
   }
 
+  // Chunked upload: Facebook names the next range after every part, and equal
+  // offsets mean it has the whole file. Nothing is public before "finish".
+  private async uploadVideoInParts(
+    id: string,
+    accessToken: string,
+    file: { blob: Blob; name: string },
+    fields: Record<string, string | boolean | undefined>
+  ): Promise<string> {
+    const send = async (
+      phase: 'start' | 'transfer' | 'finish',
+      values: Record<string, string | boolean | undefined>,
+      part?: Blob
+    ) => {
+      const form = new FormData();
+      form.append('upload_phase', phase);
+      for (const [key, value] of Object.entries(values)) {
+        if (value !== undefined) {
+          form.append(key, String(value));
+        }
+      }
+      if (part) {
+        form.append('video_file_chunk', part, file.name);
+      }
+
+      return (
+        await this.fetch(
+          `https://graph-video.facebook.com/${META_GRAPH_API_VERSION}/${id}/videos?access_token=${accessToken}`,
+          { method: 'POST', body: form },
+          `upload mp4: ${phase}`
+        )
+      ).json();
+    };
+
+    const session = await send('start', { file_size: String(file.blob.size) });
+    let start = Number(session.start_offset);
+    let end = Number(session.end_offset);
+    let retries = VIDEO_PART_RETRIES;
+
+    while (start !== end) {
+      let next: { start_offset?: string; end_offset?: string };
+      let stuck = false;
+      try {
+        next = await send(
+          'transfer',
+          {
+            upload_session_id: session.upload_session_id,
+            start_offset: String(start),
+          },
+          file.blob.slice(start, end)
+        );
+        // no progress would send the same part forever
+        stuck = Number(next.start_offset) <= start;
+      } catch (err) {
+        // A part can be sent again: Facebook either names the range it still
+        // wants, calls the error temporary, or the connection dropped.
+        const json = (err as any)?.details?.[0]?.json;
+        let error: any;
+        try {
+          error = JSON.parse(json)?.error;
+        } catch {
+          /**empty - no answer from Facebook to read**/
+        }
+        const wanted = error?.error_data;
+        const canRetry =
+          json === undefined ||
+          error?.is_transient ||
+          wanted?.start_offset !== undefined;
+
+        if (!canRetry || retries-- <= 0) {
+          throw err;
+        }
+
+        await timer(2000);
+        next =
+          wanted?.start_offset !== undefined
+            ? wanted
+            : { start_offset: String(start), end_offset: String(end) };
+      }
+
+      start = Number(next.start_offset);
+      end = Number(next.end_offset);
+      if (
+        stuck ||
+        !(start >= 0 && end >= start && end <= file.blob.size)
+      ) {
+        throw new BadBody(
+          this.identifier,
+          JSON.stringify(next),
+          '{}',
+          'Facebook stopped the video upload halfway'
+        );
+      }
+    }
+
+    await send('finish', {
+      upload_session_id: session.upload_session_id,
+      ...fields,
+    });
+
+    return session.video_id;
+  }
+
+  private async publishVideo(
+    id: string,
+    accessToken: string,
+    path: string,
+    fields: Record<string, string | boolean | undefined>
+  ): Promise<string> {
+    const file = await this.localMediaFile(path);
+    if (file && file.blob.size > SINGLE_VIDEO_REQUEST) {
+      return this.uploadVideoInParts(id, accessToken, file, fields);
+    }
+
+    const { id: videoId } = await (
+      await this.fetch(
+        `https://graph.facebook.com/${META_GRAPH_API_VERSION}/${id}/videos?access_token=${accessToken}&fields=id,permalink_url`,
+        await this.mediaRequest(path, 'file_url', fields),
+        'upload mp4'
+      )
+    ).json();
+
+    return videoId;
+  }
+
   // Single, read-only status check of a story video - the polling loop that
   // used to live inside post() is now driven by the post workflow.
   private async fbVideoStatus(videoId: string, accessToken: string) {
@@ -1072,23 +1209,18 @@ export class FacebookProvider extends SocialAbstract implements SocialProvider {
     let finalId = '';
     let finalUrl = '';
     if (hasExtension(firstPost?.media?.[0]?.path, 'mp4')) {
-      const {
-        id: videoId,
-        permalink_url,
-        ...all
-      } = await (
-        await this.fetch(
-          `https://graph.facebook.com/${META_GRAPH_API_VERSION}/${id}/videos?access_token=${accessToken}&fields=id,permalink_url`,
-          await this.mediaRequest(firstPost?.media?.[0]?.path!, 'file_url', {
-            description: firstPost.message,
-            ...(firstPost?.settings?.title
-              ? { title: firstPost.settings.title }
-              : {}),
-            published: true,
-          }),
-          'upload mp4'
-        )
-      ).json();
+      const videoId = await this.publishVideo(
+        id,
+        accessToken,
+        firstPost?.media?.[0]?.path!,
+        {
+          description: firstPost.message,
+          ...(firstPost?.settings?.title
+            ? { title: firstPost.settings.title }
+            : {}),
+          published: true,
+        }
+      );
 
       finalUrl = 'https://www.facebook.com/reel/' + videoId;
       finalId = videoId;
