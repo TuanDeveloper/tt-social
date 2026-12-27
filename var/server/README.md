@@ -12,3 +12,5 @@ Web chạy trong Ubuntu (WSL) trên PC, thư mục `/srv/tt-social`.
 | Xem lỗi | `journalctl -u tt-backend -n 100` |
 | Xem lần cập nhật gần nhất | `journalctl -u tt-deploy -n 30`, chi tiết ở `/srv/tt-social/deploy.log` và `build-*.log` |
 | Bản sao lưu dữ liệu | `/srv/tt-social/backups` (mỗi ngày lúc 3:30, và trước mỗi lần cập nhật) |
+
+Windows tự bật máy chủ khi đăng nhập: Task Scheduler → `TT Social - may chu web` (chạy `D:\WSL\khoi-dong-tt-social.vbs`). PC tắt thì web tắt.

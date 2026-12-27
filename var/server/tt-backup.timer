@@ -2,7 +2,7 @@
 Description=Back up the TT Social database every day
 
 [Timer]
-OnCalendar=*-*-* 03:30:00
+OnCalendar=*-*-* 03:30:00 Asia/Ho_Chi_Minh
 Persistent=true
 
 [Install]
