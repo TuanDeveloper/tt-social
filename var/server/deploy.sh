@@ -35,14 +35,10 @@ build() {
     node_modules/.bin/dotenv -e "$root/env" -- \
     pnpm --filter "./apps/$1" run build >"$root/build-$1.log" 2>&1
 }
-build backend &
-backend=$!
-build orchestrator &
-orchestrator=$!
-wait $backend || fail "build backend"
-wait $orchestrator || fail "build orchestrator"
-# alone, it needs the most memory
-build frontend || fail "build frontend"
+# one at a time, together they need more memory than the server has
+for app in backend orchestrator frontend; do
+  build $app || fail "build $app"
+done
 # the build cache is not needed to run
 rm -rf apps/frontend/.next/cache
 
