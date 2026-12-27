@@ -16,10 +16,6 @@ import { GlobalIcon } from '@gitroom/frontend/components/ui/icons';
 import { useT } from '@gitroom/react/translation/get.transation.service.client';
 import { Integrations } from '@gitroom/frontend/components/launches/calendar.context';
 import { useExistingData } from '@gitroom/frontend/components/launches/helpers/use.existing.data';
-import {
-  useDecisionModal,
-  useModals,
-} from '@gitroom/frontend/components/layout/new-modal';
 
 export function useHasScroll(ref: RefObject<HTMLElement | null>): boolean {
   const [hasHorizontalScroll, setHasHorizontalScroll] = useState(false);
@@ -56,7 +52,7 @@ export function useHasScroll(ref: RefObject<HTMLElement | null>): boolean {
 }
 
 export const SelectCurrent: FC = () => {
-  const modals = useDecisionModal();
+  const t = useT();
   const existingData = useExistingData();
   const {
     selectedIntegrations,
@@ -64,11 +60,9 @@ export const SelectCurrent: FC = () => {
     setCurrent,
     locked,
     setHide,
-    addOrRemoveSelectedIntegration,
   } = useLaunchStore(
     useShallow((state) => ({
       selectedIntegrations: state.selectedIntegrations,
-      addOrRemoveSelectedIntegration: state.addOrRemoveSelectedIntegration,
       current: state.current,
       setCurrent: state.setCurrent,
       locked: state.locked,
@@ -77,30 +71,10 @@ export const SelectCurrent: FC = () => {
   );
 
   const contentRef = useRef<HTMLDivElement>(null);
-  const hasScroll = useHasScroll(contentRef);
-
-  const removeSocial = useCallback(
-    (sIntegration: Integrations) => async (e: any) => {
-      e.stopPropagation();
-      e.preventDefault();
-      const open = await modals.open({
-        title: 'Remove Social Account',
-        description:
-          'Are you sure you want to remove this social from scheduling?',
-      });
-
-      if (!open) {
-        return;
-      }
-
-      addOrRemoveSelectedIntegration(sIntegration, {});
-    },
-    []
-  );
 
   return (
     <>
-      <div className="select-none left-0 absolute w-full z-[100] px-[20px] mobile:static mobile:px-0">
+      <div className="select-none w-full">
         <div
           ref={contentRef}
           className={clsx(
@@ -116,16 +90,19 @@ export const SelectCurrent: FC = () => {
                 setCurrent('global');
               }}
               className={clsx(
-                'cursor-pointer flex gap-[8px] rounded-[8px] w-[40px] h-[40px] mobile:w-[44px] mobile:h-[44px] mobile:shrink-0 justify-center items-center bg-newBgLineColor mobile:bg-newSettings',
+                'cursor-pointer flex gap-[8px] rounded-[12px] h-[40px] px-[14px] mobile:px-0 mobile:w-[44px] mobile:h-[44px] shrink-0 justify-center items-center border text-[14px] font-[600]',
                 current !== 'global'
-                  ? 'text-[#A3A3A3]'
-                  : 'border mobile:border-[1.5px] border-[#FC69FF] text-[#FC69FF]',
+                  ? 'border-newTableBorder text-textItemBlur hover:text-newTextColor'
+                  : 'border-textItemFocused bg-boxFocused text-textItemFocused',
                 locked && 'opacity-50'
               )}
             >
               <div>
                 <GlobalIcon className="mobile:w-[24px] mobile:h-[24px]" />
               </div>
+              <span className="mobile:hidden whitespace-nowrap">
+                {t('composer_all_channels', 'All channels')}
+              </span>
             </div>
           )}
           {/* a locked tab is dimmed, a brand mark can't be: only its avatar is
@@ -139,27 +116,19 @@ export const SelectCurrent: FC = () => {
               }}
               key={integration.id}
               className={clsx(
-                'border mobile:border-[1.5px] cursor-pointer relative flex gap-[8px] h-[40px] mobile:h-[44px] mobile:shrink-0 rounded-[8px] items-center bg-newBgLineColor mobile:bg-newSettings justify-center',
+                'border cursor-pointer relative flex gap-[8px] h-[40px] mobile:h-[44px] shrink-0 rounded-[12px] items-center justify-center px-[10px] text-[14px] font-[600]',
                 isBrandMark(integration.identifier)
-                  ? 'px-[6px] shrink-0'
-                  : 'w-[40px] mobile:w-[44px]',
+                  ? 'mobile:px-[6px]'
+                  : 'mobile:px-0 mobile:w-[44px]',
                 !isBrandMark(integration.identifier) && locked && 'opacity-50',
                 current === integration.id
-                  ? 'border-[#FC69FF] text-[#FC69FF]'
-                  : 'border-transparent'
+                  ? 'border-textItemFocused bg-boxFocused text-textItemFocused'
+                  : 'border-newTableBorder text-textItemBlur hover:text-newTextColor'
               )}
             >
               {/* an existing post keeps its channels, each with its own content */}
               {!existingData.integration && (
-                <>
-                  <div
-                    onClick={removeSocial(integration)}
-                    className="absolute justify-center items-center flex mobile:hidden w-[8px] h-[8px] -top-[1px] -start-[3px] bg-red-500 rounded-full text-white text-[8px]"
-                  >
-                    X
-                  </div>
-                  <IsGlobal id={integration.id} />
-                </>
+                <IsGlobal id={integration.id} />
               )}
               <div
                 {...{
@@ -167,7 +136,7 @@ export const SelectCurrent: FC = () => {
                   'data-tooltip-content': integration.name,
                 }}
                 className={clsx(
-                  'relative w-full h-full rounded-full flex justify-center items-center filter transition-all duration-500',
+                  'relative h-full rounded-full flex justify-center items-center filter transition-all duration-500',
                   isBrandMark(integration.identifier) && 'gap-[6px]'
                 )}
               >
@@ -196,16 +165,16 @@ export const SelectCurrent: FC = () => {
                       'absolute z-10 bottom-[6px] end-[6px]'
                   )}
                   iconClassName="min-w-[12px] min-h-[12px] rounded-[3px]"
-                  markClassName="bg-newBgLineColor mobile:bg-newSettings"
+                  markClassName="bg-newBgColorInner"
                 />
               </div>
+              <span className="mobile:hidden max-w-[150px] truncate">
+                {integration.name}
+              </span>
             </div>
           ))}
         </div>
       </div>
-      <div
-        className={clsx(hasScroll ? 'h-[55px]' : 'h-[40px]', 'mobile:hidden')}
-      />
     </>
   );
 };
@@ -229,7 +198,7 @@ export const IsGlobal: FC<{ id: string }> = ({ id }) => {
         'no_longer_global_mode',
         'No longer in global mode'
       )}
-      className="w-[8px] h-[8px] bg-[#FC69FF] -top-[1px] -end-[3px] absolute rounded-full"
+      className="w-[8px] h-[8px] bg-[#6FE0FF] -top-[1px] -end-[3px] absolute rounded-full"
     />
   );
 };

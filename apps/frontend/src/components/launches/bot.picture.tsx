@@ -8,7 +8,7 @@ import { Input } from '@gitroom/react/form/input';
 import { Button } from '@gitroom/react/form/button';
 import { useFetch } from '@gitroom/helpers/utils/custom.fetch';
 import { useToaster } from '@gitroom/react/toaster/toaster';
-import { showMediaBox } from '@gitroom/frontend/components/media/media.component';
+import { usePickMedia } from '@gitroom/frontend/components/media/use.pick.media';
 import { useT } from '@gitroom/react/translation/get.transation.service.client';
 export const BotPicture: FC<{
   integration: Integrations;
@@ -42,11 +42,10 @@ export const BotPicture: FC<{
     },
     [nick, picture, props.mutate]
   );
-  const openMedia = useCallback(() => {
-    showMediaBox((values) => {
-      setPicture(values.path);
-    });
-  }, []);
+  const { pick: openMedia, uploading } = usePickMedia({
+    type: 'image',
+    onPick: ([media]) => setPicture(media.path),
+  });
   return (
     <div className="rounded-[4px] border border-customColor6 bg-sixth px-[16px] pb-[16px] relative w-full">
       <TopTitle title={t('change_bot_picture_title', 'Change Bot Picture')} />
@@ -80,7 +79,7 @@ export const BotPicture: FC<{
                 alt="Bot Picture"
                 className="w-[100px] h-[100px] rounded-full"
               />
-              <Button type="button" onClick={openMedia}>
+              <Button type="button" onClick={openMedia} loading={uploading}>
                 {t('upload', 'Upload')}
               </Button>
             </div>

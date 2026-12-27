@@ -345,6 +345,7 @@ export abstract class SocialAbstract {
   // hand straight to sharp. Lives here rather than in a helper so it can
   // classify a stall like the ranged reads below do.
   protected async readOrFetch(path: string, retried = false): Promise<Buffer> {
+    path = this.ownUploadPath(path);
     if (path.indexOf('http') !== 0) {
       return readFileSync(this.localMediaPath(path));
     }
@@ -386,6 +387,7 @@ export abstract class SocialAbstract {
   // Resolves the total byte size of the media without loading it into memory:
   // a HEAD request for remote URLs, statSync for local files.
   protected async mediaSize(path: string, identifier = ''): Promise<number> {
+    path = this.ownUploadPath(path);
     if (path.indexOf('http') === 0) {
       // the media path is user-influenced, keep the SSRF-safe dispatcher that
       // this.fetch applies to every other outbound request. identity encoding
@@ -412,6 +414,28 @@ export abstract class SocialAbstract {
     }
 
     return statSync(this.localMediaPath(path, identifier)).size;
+  }
+
+  // With local storage the media url points at this same install, which is a
+  // private address (localhost) when self-hosted on one machine and would be
+  // refused by the SSRF guard. Read those files from the upload directory
+  // instead; localMediaPath still checks the result stays inside it, and every
+  // other url keeps going through the guard.
+  protected ownUploadPath(path: string) {
+    const prefix = process.env.FRONTEND_URL + '/uploads/';
+    if (
+      process.env.STORAGE_PROVIDER !== 'local' ||
+      !process.env.FRONTEND_URL ||
+      !process.env.UPLOAD_DIRECTORY ||
+      !path?.startsWith(prefix)
+    ) {
+      return path;
+    }
+
+    return resolve(
+      process.env.UPLOAD_DIRECTORY,
+      decodeURIComponent(stripQuery(path).slice(prefix.length))
+    );
   }
 
   // Media that isn't a remote url is read from the worker's disk. The stored
@@ -445,6 +469,7 @@ export abstract class SocialAbstract {
     identifier = '',
     retried = false
   ): Promise<Buffer> {
+    path = this.ownUploadPath(path);
     if (path.indexOf('http') === 0) {
       setHeartbeatDetails(
         `media chunk ${start}-${end} ${stripQuery(path)}`
@@ -518,6 +543,7 @@ export abstract class SocialAbstract {
     path: string,
     identifier = ''
   ): Promise<Readable> {
+    path = this.ownUploadPath(path);
     if (path.indexOf('http') !== 0) {
       return createReadStream(this.localMediaPath(path, identifier));
     }

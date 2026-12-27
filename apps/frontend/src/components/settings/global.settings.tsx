@@ -19,14 +19,22 @@ const MetricComponent = dynamic(
 export const GlobalSettings = () => {
   const t = useT();
   return (
-    <div className="flex flex-col">
-      <h3 className="text-[20px]">{t('global_settings', 'Global Settings')}</h3>
-      <AuthenticationComponent />
-      <MetricComponent />
-      <EmailNotificationsComponent />
-      <ShortlinkPreferenceComponent />
-      <AutoLinkPreviewComponent />
-      <DeleteAccountComponent />
+    <div className="flex flex-col gap-[18px]">
+      <h3 className="text-[30px] leading-[38px] font-[700]">
+        {t('settings_general', 'General')}
+      </h3>
+      <div className="grid grid-cols-2 mobile:grid-cols-1 gap-[14px] items-start">
+        <div className="flex flex-col gap-[14px] min-w-0">
+          <AuthenticationComponent />
+          <MetricComponent />
+          <DeleteAccountComponent />
+        </div>
+        <div className="flex flex-col gap-[14px] min-w-0">
+          <EmailNotificationsComponent />
+          <ShortlinkPreferenceComponent />
+          <AutoLinkPreviewComponent />
+        </div>
+      </div>
     </div>
   );
 };

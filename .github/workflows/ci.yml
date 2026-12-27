@@ -1,0 +1,46 @@
+name: Kiểm tra và đưa lên web
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: production
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # moving the production branch needs the history
+          fetch-depth: 0
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Giao diện
+        run: pnpm exec tsc --noEmit -p tsconfig.json
+        working-directory: apps/frontend
+
+      - name: Máy chủ
+        run: pnpm --filter ./apps/backend run build
+
+      - name: Bộ đăng bài
+        run: pnpm --filter ./apps/orchestrator run build
+
+      # the server only takes what is on this branch
+      - name: Cho máy chủ lấy bản này
+        run: git push origin HEAD:refs/heads/production

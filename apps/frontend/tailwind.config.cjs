@@ -88,6 +88,8 @@ module.exports = {
         btnSimple: 'var(--new-btn-simple)',
         btnText: 'var(--new-btn-text)',
         btnPrimary: 'var(--new-btn-primary)',
+        btnPrimaryHover: 'var(--new-btn-primary-hover)',
+        brand: 'var(--new-brand)',
         ai: 'var(--new-ai-btn)',
         boxHover: 'var(--new-box-hover)',
         newTableBorder: 'var(--new-table-border)',
@@ -129,6 +131,7 @@ module.exports = {
       },
       fontFamily: {
         sans: ['Helvetica Neue'],
+        display: ['var(--font-display)', 'sans-serif'],
       },
       animation: {
         fade: 'fadeOut 0.5s ease-in-out',

@@ -118,7 +118,14 @@ export function useUppyUploader(props: {
               uppy2.log(error.message, 'error');
               uppy2.info(error.message, 'error', 5000);
               toast.show(
-                `File type "${fileType}" is not allowed. Allowed types: ${allowedFileTypes}`,
+                t(
+                  allowedFileTypes.includes('video')
+                    ? 'upload_wrong_type'
+                    : 'upload_wrong_type_image',
+                  allowedFileTypes.includes('video')
+                    ? 'Only MP4 videos and pictures can be used.'
+                    : 'Only pictures can be used here.'
+                ),
                 'warning'
               );
               uppy2.removeFile(file.id);
@@ -150,7 +157,11 @@ export function useUppyUploader(props: {
               uppy2.log(error.message, 'error');
               uppy2.info(error.message, 'error', 5000);
               toast.show(
-                `Image file is too large. Maximum size allowed is 30MB.`
+                t(
+                  'upload_image_too_large',
+                  'This picture is over 30 MB, choose a smaller one.'
+                ),
+                'warning'
               );
               uppy2.removeFile(file.id); // Remove file from queue
               return reject(error);
@@ -163,7 +174,11 @@ export function useUppyUploader(props: {
               uppy2.log(error.message, 'error');
               uppy2.info(error.message, 'error', 5000);
               toast.show(
-                `Video file is too large. Maximum size allowed is 1GB.`
+                t(
+                  'upload_video_too_large',
+                  'This video is over 1 GB, choose a smaller one.'
+                ),
+                'warning'
               );
               uppy2.removeFile(file.id); // Remove file from queue
               return reject(error);

@@ -4,6 +4,7 @@ import { FC, ReactNode } from 'react';
 import { useUser } from '@gitroom/frontend/components/layout/user.context';
 import { useVariables } from '@gitroom/react/helpers/variable.context';
 import { useT } from '@gitroom/react/translation/get.transation.service.client';
+import { assistantEnabled } from '@gitroom/frontend/components/agents/assistant.enabled';
 import { MenuItem } from '@gitroom/frontend/components/new-layout/menu-item';
 
 interface MenuItemInterface {
@@ -22,7 +23,30 @@ export const useMenuItem = () => {
 
   const firstMenu = [
     {
-      name: isGeneral ? t('calendar', 'Calendar') : t('launches', 'Launches'),
+      name: t('menu_overview', 'Overview'),
+      icon: (
+        <svg
+          xmlns="http://www.w3.org/2000/svg"
+          width="20"
+          height="20"
+          viewBox="0 0 24 24"
+          fill="none"
+        >
+          <path
+            d="M4 11L12 4L20 11V19C20 19.55 19.55 20 19 20H15V14H9V20H5C4.45 20 4 19.55 4 19V11Z"
+            stroke="currentColor"
+            strokeWidth="1.8"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        </svg>
+      ),
+      path: '/overview',
+    },
+    {
+      name: isGeneral
+        ? t('menu_calendar', t('calendar', 'Calendar'))
+        : t('launches', 'Launches'),
       icon: (
         <svg
           xmlns="http://www.w3.org/2000/svg"
@@ -44,6 +68,7 @@ export const useMenuItem = () => {
     },
     {
       name: 'Agent',
+      hide: !assistantEnabled,
       icon: (
         <svg
           xmlns="http://www.w3.org/2000/svg"
@@ -61,7 +86,7 @@ export const useMenuItem = () => {
       path: '/agents',
     },
     {
-      name: t('analytics', 'Analytics'),
+      name: t('menu_analytics', t('analytics', 'Analytics')),
       icon: (
         <svg
           xmlns="http://www.w3.org/2000/svg"
@@ -102,27 +127,6 @@ export const useMenuItem = () => {
         </svg>
       ),
       path: '/automations',
-    },
-    {
-      name: t('media', 'Media'),
-      icon: (
-        <svg
-          xmlns="http://www.w3.org/2000/svg"
-          width="20"
-          height="21"
-          viewBox="0 0 20 21"
-          fill="none"
-        >
-          <path
-            d="M7.50008 3L6.66675 7.16667M13.3334 3L12.5001 7.16667M18.3334 7.16667H1.66675M5.66675 18H14.3334C15.7335 18 16.4336 18 16.9684 17.7275C17.4388 17.4878 17.8212 17.1054 18.0609 16.635C18.3334 16.1002 18.3334 15.4001 18.3334 14V7C18.3334 5.59987 18.3334 4.8998 18.0609 4.36502C17.8212 3.89462 17.4388 3.51217 16.9684 3.27248C16.4336 3 15.7335 3 14.3334 3H5.66675C4.26662 3 3.56655 3 3.03177 3.27248C2.56137 3.51217 2.17892 3.89462 1.93923 4.36502C1.66675 4.8998 1.66675 5.59987 1.66675 7V14C1.66675 15.4001 1.66675 16.1002 1.93923 16.635C2.17892 17.1054 2.56137 17.4878 3.03177 17.7275C3.56655 18 4.26662 18 5.66675 18Z"
-            stroke="currentColor"
-            strokeWidth="1.5"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-        </svg>
-      ),
-      path: '/media',
     },
   ] satisfies MenuItemInterface[] as MenuItemInterface[];
 
@@ -246,72 +250,63 @@ export const useMenuItem = () => {
   };
 };
 
-export const TopMenu: FC = () => {
+// The entries this user can open
+const useVisibleMenu = () => {
   const user = useUser();
   const { firstMenu, secondMenu } = useMenuItem();
   const { isGeneral, billingEnabled } = useVariables();
+
+  const visible = (item: MenuItemInterface) => {
+    if (item.hide) {
+      return false;
+    }
+    if (item.requireBilling && !billingEnabled) {
+      return false;
+    }
+    if (item.name === 'Billing' && user?.isLifetime) {
+      return false;
+    }
+    if (item.role) {
+      return item.role.includes(user?.role!);
+    }
+    return true;
+  };
+
+  const canUse =
+    // @ts-ignore
+    user?.orgId &&
+    // @ts-ignore
+    (user.tier !== 'FREE' || !isGeneral || !billingEnabled);
+
+  return {
+    main: canUse ? firstMenu.filter(visible) : [],
+    account: secondMenu.filter(visible),
+  };
+};
+
+// Every section and the create button, in a dock that floats over the page
+export const Dock: FC<{ children: ReactNode }> = ({ children }) => {
+  const t = useT();
+  const { main, account } = useVisibleMenu();
+  const items = [...main, ...account];
+  const middle = Math.ceil(items.length / 2);
+  const entry = (item: MenuItemInterface) => (
+    <MenuItem
+      key={item.path}
+      path={item.path}
+      label={item.name}
+      icon={item.icon}
+      onClick={item.onClick}
+    />
+  );
   return (
-    <>
-      <div className="flex flex-1 flex-col minCustom:gap-[20px] custom:gap-[8px] blurMe">
-        {
-          // @ts-ignore
-          user?.orgId &&
-            // @ts-ignore
-            (user.tier !== 'FREE' || !isGeneral || !billingEnabled) &&
-            firstMenu
-              .filter((f) => {
-                if (f.hide) {
-                  return false;
-                }
-                if (f.requireBilling && !billingEnabled) {
-                  return false;
-                }
-                if (f.name === 'Billing' && user?.isLifetime) {
-                  return false;
-                }
-                if (f.role) {
-                  return f.role.includes(user?.role!);
-                }
-                return true;
-              })
-              .map((item, index) => (
-                <MenuItem
-                  path={item.path}
-                  label={item.name}
-                  icon={item.icon}
-                  key={item.name}
-                  onClick={item.onClick}
-                />
-              ))
-        }
-      </div>
-      <div className="flex flex-col minCustom:gap-[20px] custom:gap-[8px] blurMe">
-        {secondMenu
-          .filter((f) => {
-            if (f.hide) {
-              return false;
-            }
-            if (f.requireBilling && !billingEnabled) {
-              return false;
-            }
-            if (f.name === 'Billing' && user?.isLifetime) {
-              return false;
-            }
-            if (f.role) {
-              return f.role.includes(user?.role!);
-            }
-            return true;
-          })
-          .map((item, index) => (
-            <MenuItem
-              path={item.path}
-              label={item.name}
-              icon={item.icon}
-              key={item.name}
-              onClick={item.onClick}
-            />
-          ))}
-      </div>
-    </>
+    <nav
+      aria-label={t('main_menu', 'Main menu')}
+      className="tt-dock fixed z-[140] bottom-[20px] mobile:bottom-[10px] start-[50%] -translate-x-1/2 rtl:translate-x-1/2 flex items-center gap-[4px] mobile:gap-0 h-[72px] mobile:h-[66px] px-[10px] mobile:px-[4px] mobile:w-[calc(100%-12px)] rounded-[24px] border border-newTableBorder blurMe"
+    >
+      {items.slice(0, middle).map(entry)}
+      {children}
+      {items.slice(middle).map(entry)}
+    </nav>
   );
 };

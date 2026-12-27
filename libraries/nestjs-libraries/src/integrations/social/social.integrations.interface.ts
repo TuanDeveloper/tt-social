@@ -32,6 +32,10 @@ export interface IAuthenticator {
   analyticsPreviousPeriod?: boolean; // analytics() honors `offset`, so the previous period is loaded for comparison
   analyticsDays?(): number[]; // Date ranges (in days) analytics() supports, empty hides the channel analytics
   analyticsCache?(publishDate?: Date): number; // Seconds to keep loaded analytics, of a post when publishDate is given, otherwise of the channel (1 hour by default)
+  // The latest videos of the channel, also those posted outside of the app
+  channelVideos?(id: string, accessToken: string): Promise<ChannelVideo[]>;
+  // Where the channel stands against the platform's conditions to earn
+  earningProgress?(id: string, accessToken: string): Promise<EarningProgress>;
   postAnalytics?(
     integrationId: string,
     accessToken: string,
@@ -77,11 +81,32 @@ export interface AnalyticsBreakdown {
   values: Array<{ label: string; total: string }>;
 }
 
+export interface ChannelVideo {
+  id: string;
+  title: string;
+  image: string;
+  url: string;
+  publishDate: string;
+  views: number;
+  likes?: number;
+  comments?: number;
+  gained?: number; // views won since `since`
+  since?: string; // YYYY-MM-DD
+}
+
+export interface EarningProgress {
+  subscribers: number;
+  uploads: number; // public ones of the last 90 days
+  watchHours: number; // last 365 days, without Shorts
+  shortsViews: number; // last 90 days
+}
+
 export interface AnalyticsData {
   label: string;
   data: Array<{ total: string; date: string }>;
   percentageChange: number;
   average?: boolean; // averaged instead of summed, and shown with a %
+  seconds?: boolean; // The values are durations in seconds, shown as time instead of a %
   ratio?: boolean; // The values are 0-1 ratios, shown as percentages
   notDaily?: boolean; // The points are not one per day (e.g. a start and an end value): the period total is shown, never charted
   aggregation?: 'sum' | 'average' | 'latest'; // How the daily points make the period value: sum (default), average (daily unique counts like reach) or latest (levels like total followers)

@@ -14,12 +14,35 @@ export interface AnalyticsMetric {
   percentageChange?: number;
   average?: boolean;
   ratio?: boolean;
+  seconds?: boolean;
   notDaily?: boolean;
   aggregation?: 'sum' | 'average' | 'latest';
   breakdowns?: AnalyticsBreakdownItem[];
   total?: string;
   previous?: { total: string; from: string; to: string };
 }
+
+// The platforms name their metrics in English: the known ones are translated,
+// any other keeps the name it came with
+export const useMetricLabel = () => {
+  const t = useT();
+  return (label: string) =>
+    t(
+      `metric_${label.toLowerCase().replace(/[^a-z0-9]+/g, '_')}`,
+      label
+    ) as string;
+};
+
+const VIEWS = ['views', 'media views', 'impressions', 'plays'];
+
+// How many people watched comes first, whatever order the platform sends
+export const viewsFirst = <T extends { label: string }>(metrics: T[]): T[] => {
+  const rank = (metric: T) => {
+    const index = VIEWS.indexOf(metric.label.toLowerCase());
+    return index === -1 ? VIEWS.length : index;
+  };
+  return [...metrics].sort((a, b) => rank(a) - rank(b));
+};
 
 // A metric with a point per day can drive the chart, a period total can't
 export const isSeries = (metric: AnalyticsMetric) =>
@@ -52,9 +75,13 @@ export const metricTotal = (metric: AnalyticsMetric): number => {
 // 284K in tiles and lists, the exact value in titles and tooltips
 export const formatMetric = (
   value: number,
-  metric: Pick<AnalyticsMetric, 'average' | 'ratio'>,
+  metric: Pick<AnalyticsMetric, 'average' | 'ratio' | 'seconds'>,
   compact = true
 ) => {
+  if (metric.seconds) {
+    const seconds = Math.round(Number(value || 0));
+    return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+  }
   // a 0-1 ratio is shown as a percentage
   if (metric.ratio) {
     return `${(Number(value || 0) * 100).toFixed(2)}%`;
@@ -73,7 +100,7 @@ export const formatMetric = (
 
 // The line under a tile's value: the change against the previous period
 // when the platform gave one, otherwise what the value means
-const TileContext: FC<{ metric: AnalyticsMetric; value: number }> = ({
+export const TileContext: FC<{ metric: AnalyticsMetric; value: number }> = ({
   metric,
   value,
 }) => {
@@ -149,17 +176,18 @@ export const MetricTile: FC<{
   className?: string;
 }> = ({ metric, selected, onClick, className: extraClassName }) => {
   const value = metricTotal(metric);
+  const metricLabel = useMetricLabel();
   const className = clsx(
     extraClassName,
-    'relative flex flex-col gap-[6px] p-[16px] min-w-0 text-start bg-newTableHeader',
+    'relative flex flex-col gap-[6px] p-[16px] min-w-0 text-start bg-newBgColorInner',
     onClick && 'cursor-pointer transition-colors hover:bg-boxHover',
     selected && 'bg-boxHover'
   );
 
   const content = (
     <>
-      <div className="text-[12px] font-[500] uppercase tracking-[0.04em] text-textItemBlur truncate">
-        {metric.label}
+      <div className="text-[13px] font-[500] text-textItemBlur truncate">
+        {metricLabel(metric.label)}
       </div>
       <div
         className="text-[26px] leading-[32px] font-[600] tabular-nums"

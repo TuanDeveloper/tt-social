@@ -59,6 +59,13 @@ export class OrganizationRepository {
       where: {
         apiKey: api,
         deletedAt: null,
+        // the key of a paused member stops too
+        users: {
+          none: {
+            role: Role.SUPERADMIN,
+            user: { access: { not: 'approved' } },
+          },
+        },
       },
       include: {
         subscription: {
@@ -483,7 +490,8 @@ export class OrganizationRepository {
     body: Omit<CreateOrgUserDto, 'providerToken'> & { providerId?: string },
     hasEmail: boolean,
     ip: string,
-    userAgent: string
+    userAgent: string,
+    access: 'approved' | 'pending'
   ) {
     return this._organization.model.organization.create({
       data: {
@@ -497,6 +505,7 @@ export class OrganizationRepository {
             user: {
               create: {
                 activated: body.provider !== 'LOCAL' || !hasEmail,
+                access,
                 email: body.email,
                 password: body.password
                   ? AuthService.hashPassword(body.password)

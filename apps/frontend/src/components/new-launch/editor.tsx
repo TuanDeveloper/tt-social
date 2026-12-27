@@ -431,7 +431,7 @@ export const EditorWrapper: FC<{
           onClick={goBackToGlobal}
         >
           <div className="flex gap-[6px] items-center mobile:hidden">
-            <div className="w-[8px] h-[8px] rounded-full bg-[#FC69FF]" />
+            <div className="w-[8px] h-[8px] rounded-full bg-[#6FE0FF]" />
             <div className="text-[14px] font-[600]">
               {t('editing_a_specific_network', 'Editing a Specific Network')}
             </div>
@@ -457,10 +457,10 @@ export const EditorWrapper: FC<{
     <div
       className={clsx(
         // on phones the toolbar is fixed at the bottom, the posts leave room for it
-        'relative flex-col gap-[20px] flex-1 min-w-0 mobile:flex mobile:gap-0 mobile:pb-[64px]',
+        'relative flex-col gap-[20px] flex-1 min-w-0 mobile:flex mobile:gap-0 mobile:pb-[136px]',
         (items.length === 1 || !canEdit || !comments) && 'flex',
         ((!canEdit && !isCreateSet) || !comments) &&
-          'bg-newSettings mobile:bg-transparent rounded-[12px]'
+          'rounded-[16px]'
       )}
     >
       {isCreateSet && current !== 'global' && (
@@ -504,7 +504,7 @@ export const EditorWrapper: FC<{
               )}
             </div>
             <div>
-              <div className="text-white rounded-[8px] h-[44px] px-[20px] bg-[#D82D7E] cursor-pointer flex justify-center items-center">
+              <div className="tt-glow text-white rounded-[14px] h-[44px] px-[20px] bg-btnPrimary cursor-pointer flex justify-center items-center">
                 {t('edit_content', 'Edit content')}
               </div>
             </div>
@@ -516,7 +516,7 @@ export const EditorWrapper: FC<{
         <div
           key={g.id}
           className={clsx(
-            'relative flex flex-col gap-[20px] flex-1 bg-newSettings mobile:bg-transparent',
+            'relative flex flex-col gap-[20px] flex-1',
             index !== last && 'mobile:flex-none',
             index === 0 && 'rounded-t-[12px]',
             (index === items.length - 1 || !comments) && 'rounded-b-[12px]',
@@ -570,12 +570,12 @@ export const EditorWrapper: FC<{
               <div
                 className={clsx(
                   // on phones the icons sit in the corner, next to the first line
-                  'flex flex-col items-center gap-[10px] pe-[12px] mobile:absolute mobile:top-[24px] mobile:end-0 mobile:z-[100] mobile:flex-row-reverse mobile:gap-[12px] mobile:pe-0',
+                  'flex flex-col items-center gap-[10px] empty:hidden mobile:absolute mobile:top-[24px] mobile:end-0 mobile:z-[100] mobile:flex-row-reverse mobile:gap-[12px] mobile:pe-0',
                   // the first post can't be deleted on phones, like the app
                   index === 0 && 'mobile:hidden'
                 )}
               >
-                <div className="mobile:hidden">
+                <div className={clsx('mobile:hidden', items.length < 2 && 'hidden')}>
                   <UpDownArrow
                     isUp={index !== 0}
                     isDown={index !== items.length - 1}
@@ -927,7 +927,7 @@ export const Editor: FC<{
     >
       <div
         className={clsx(
-          'relative flex-1 px-[12px] pt-[12px] pb-[12px] flex flex-col',
+          'relative flex-1 pb-[12px] flex flex-col',
           num > 0 && '!rounded-bs-[0]',
           // the composer has no cards on phones, the text lines up with the page
           flat && 'mobile:px-0 mobile:pb-0',
@@ -949,7 +949,7 @@ export const Editor: FC<{
             <div
               onFocus={onActive}
               className={clsx(
-                'px-[10px] pt-[10px] bg-newBgColorInner rounded-t-[6px] relative z-[99]',
+                'text-[16px] pt-[4px] bg-newBgColorInner relative z-[99]',
                 flat && 'mobile:px-0 mobile:pt-0',
                 flat && !active && 'mobile:text-textItemBlur',
                 // room for the delay and delete icons of a comment
@@ -1010,6 +1010,7 @@ export const Editor: FC<{
               <div className="flex bg-newBgColorInner rounded-b-[6px] cursor-default">
                 {setImages && (
                   <MultiMediaComponent
+                    big={flat && num === 0}
                     mediaNotAvailable={num > 0 && comments === 'no-media'}
                     allData={allValues}
                     text={valueWithoutHtml}
@@ -1093,7 +1094,7 @@ export const Editor: FC<{
                                 ? 'top-[35px]'
                                 : 'bottom-[35px]',
                               // the toolbar scrolls on phones and would cut the picker
-                              'mobile:fixed mobile:inset-x-0 mobile:top-auto mobile:bottom-[72px] mobile:flex mobile:justify-center mobile:pointer-events-none mobile:child:pointer-events-auto'
+                              'mobile:fixed mobile:inset-x-0 mobile:top-auto mobile:bottom-[144px] mobile:flex mobile:justify-center mobile:pointer-events-none mobile:child:pointer-events-auto'
                             )}
                           >
                             <EmojiPicker
@@ -1116,7 +1117,7 @@ export const Editor: FC<{
                       flat
                         ? active
                           ? clsx(
-                              'post-toolbar mobile:fixed mobile:bottom-0 mobile:inset-x-0 mobile:items-center mobile:px-[16px] mobile:py-[12px] mobile:bg-newBgColorInner',
+                              'post-toolbar mobile:fixed mobile:bottom-[72px] mobile:border-t mobile:border-newTableBorder mobile:inset-x-0 mobile:items-center mobile:px-[16px] mobile:py-[12px] mobile:bg-newBgColorInner',
                               // the picker opens from the bar and has to cover the top bar
                               emojiPickerOpen ? 'mobile:z-[500]' : 'mobile:z-[440]'
                             )

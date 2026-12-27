@@ -27,6 +27,7 @@ import dynamic from 'next/dynamic';
 import { WalletUiProvider } from '@gitroom/frontend/components/auth/providers/placeholder/wallet.ui.provider';
 import { useT } from '@gitroom/react/translation/get.transation.service.client';
 import useCookie from 'react-use-cookie';
+import { AccessNotice } from '@gitroom/frontend/components/auth/access.notice';
 import { useAttribution } from '@gitroom/frontend/components/auth/attribution.component';
 const WalletProvider = dynamic(
   () => import('@gitroom/frontend/components/auth/providers/wallet.provider'),
@@ -42,7 +43,7 @@ type Inputs = {
   providerToken: string;
   provider: string;
 };
-export function Register() {
+export function Register({ approval }: { approval?: boolean }) {
   const t = useT();
   const getQuery = useSearchParams();
   const fetch = useFetch();
@@ -51,6 +52,7 @@ export function Register() {
   const [state] = useState(getQuery?.get('state') || '');
   const [show, setShow] = useState(false);
   const [failed, setFailed] = useState(false);
+  const [access, setAccess] = useState('');
   useEffect(() => {
     if (provider && code) {
       load();
@@ -72,7 +74,11 @@ export function Register() {
         setFailed(true);
         return;
       }
-      const { token } = await response.json();
+      const { token, access: closed } = await response.json();
+      if (closed) {
+        setAccess(closed);
+        return;
+      }
       if (token) {
         setCode(token);
         setShow(true);
@@ -82,7 +88,10 @@ export function Register() {
     }
   }, [provider, code]);
   if (!code && !provider) {
-    return <RegisterAfter token="" provider="LOCAL" />;
+    return <RegisterAfter token="" provider="LOCAL" approval={approval} />;
+  }
+  if (access) {
+    return <AccessNotice access={access} />;
   }
   if (failed) {
     return (
@@ -102,7 +111,11 @@ export function Register() {
     return <LoadingComponent />;
   }
   return (
-    <RegisterAfter token={code} provider={provider?.toUpperCase() || 'LOCAL'} />
+    <RegisterAfter
+      token={code}
+      provider={provider?.toUpperCase() || 'LOCAL'}
+      approval={approval}
+    />
   );
 }
 function getHelpfulReasonForRegistrationFailure(httpCode: number) {
@@ -117,9 +130,12 @@ function getHelpfulReasonForRegistrationFailure(httpCode: number) {
 export function RegisterAfter({
   token,
   provider,
+  approval,
 }: {
   token: string;
   provider: string;
+  // the owner lets every new account in
+  approval?: boolean;
 }) {
   const t = useT();
   const {
@@ -130,6 +146,7 @@ export function RegisterAfter({
     billingEnabled,
   } = useVariables();
   const [loading, setLoading] = useState(false);
+  const [pending, setPending] = useState(false);
   const router = useRouter();
   const fireEvents = useFireEvents();
   const pixelsEnabled = usePixelsEnabled();
@@ -166,18 +183,37 @@ export function RegisterAfter({
         if (response.status === 200) {
           fireEvents('register');
           // the server sent the sign-up to the ads platforms
-          const { track } = await response.json().catch(() => ({}));
+          const { track, pending: waits } = await response
+            .json()
+            .catch(() => ({}));
           if (track) {
             pixelEvent(TrackEnum.CompleteRegistration, undefined, track);
           }
-          if (response.headers.get('activate') === 'true') {
+          if (waits) {
+            setPending(true);
+          } else if (response.headers.get('activate') === 'true') {
             router.push('/auth/activate');
           } else {
             router.push('/auth/login');
           }
         } else {
+          let reason = '';
           form.setError('email', {
-            message: await response.text(),
+            message:
+              {
+                'Email already exists': t(
+                  'sign_up_email_exists',
+                  'This email already has an account, sign in instead.'
+                ),
+                'Registration is disabled': t(
+                  'registration_is_disabled',
+                  'Registration is disabled'
+                ),
+                'Account is blocked': t(
+                  'access_blocked_title',
+                  'This account is not open'
+                ),
+              }[(reason = await response.text())] || reason,
           });
         }
       })
@@ -190,6 +226,9 @@ export function RegisterAfter({
         });
       });
   };
+  if (pending) {
+    return <AccessNotice access="pending" />;
+  }
   return (
     <FormProvider {...form}>
       <form className="flex-1 flex" onSubmit={form.handleSubmit(onSubmit)}>
@@ -198,6 +237,14 @@ export function RegisterAfter({
             <h1 className="text-[40px] font-[500] -tracking-[0.8px] text-start cursor-pointer">
               {t('sign_up', 'Sign Up')}
             </h1>
+            {approval && (
+              <div className="mt-[8px] text-[14px] text-textItemBlur">
+                {t(
+                  'sign_up_approval',
+                  'The owner approves every new account before it opens.'
+                )}
+              </div>
+            )}
           </div>
           <div className="text-[14px] mt-[32px] mb-[12px]">
             {t('continue_with', 'Continue With')}

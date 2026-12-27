@@ -20,6 +20,18 @@ body * {
   outline: none !important;
 }
 
+h1,
+h2,
+h3 {
+  font-family: var(--font-display), sans-serif;
+}
+
+// white is hard to read on the orange, its text is dark
+.bg-btnPrimary.text-white:not(:disabled),
+.bg-forth.text-white {
+  color: var(--new-btn-primary-text);
+}
+
 .box {
   position: relative;
 }
@@ -827,21 +839,8 @@ html[dir='rtl'] [dir='ltr'] {
   box-shadow: 0 8px 30px 0 rgba(0, 0, 0, 0.5);
 }
 
-.post-now {
-  box-shadow: -33px 57px 18px 0 rgba(0, 0, 0, 0.01),
-    -21px 36px 17px 0 rgba(0, 0, 0, 0.06), -12px 20px 14px 0 rgba(0, 0, 0, 0.2),
-    -5px 9px 11px 0 rgba(0, 0, 0, 0.34), -1px 2px 6px 0 rgba(0, 0, 0, 0.39);
-}
-
 .uppyChange .uppy-Dashboard-inner {
   width: 100% !important;
-}
-
-.btnSub:disabled .arrow-change {
-  display: none !important;
-}
-.btnSub:disabled + button {
-  display: none !important;
 }
 
 .tiptap p.is-editor-empty:first-child::before {
@@ -875,4 +874,460 @@ html[dir='rtl'] [dir='ltr'] {
 /* Preview page: text that can be selected to leave an inline comment */
 .preview-comment-cursor {
   cursor: url("data:image/svg+xml,%3Csvg xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22 width%3D%2228%22 height%3D%2228%22 viewBox%3D%220 0 28 28%22%3E%3Cg fill%3D%22none%22 stroke-linecap%3D%22round%22 stroke-linejoin%3D%22round%22%3E%3Cpath d%3D%22M3 4h6M3 24h6M6 4v20%22 stroke%3D%22%23fff%22 stroke-width%3D%224%22%2F%3E%3Cpath d%3D%22M3 4h6M3 24h6M6 4v20%22 stroke%3D%22%23000%22 stroke-width%3D%221.6%22%2F%3E%3Cpath d%3D%22M14 4h10a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2h-6l-4 3v-3a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z%22 fill%3D%22%23612bd3%22 stroke%3D%22%23fff%22 stroke-width%3D%221.5%22%2F%3E%3Cpath d%3D%22M17 8h6M17 11h4%22 stroke%3D%22%23fff%22 stroke-width%3D%221.5%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E") 6 14, text;
+}
+
+
+// The look of tuanmentor.com: a night of hexagons, a line of light and calm moves
+@property --tt-angle {
+  syntax: '<angle>';
+  inherits: false;
+  initial-value: 0deg;
+}
+
+.tt-hex {
+  background-color: var(--new-bgColor);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='84' height='145.5'%3E%3Cpath d='M42 0L84 24.25V72.75L42 97L0 72.75V24.25ZM42 97V145.5' fill='none' stroke='%236f8cff' stroke-opacity='.13'/%3E%3C/svg%3E");
+  background-size: 84px 145.5px;
+  // one pattern for the page and what lies on it
+  background-attachment: fixed;
+}
+
+// the numbers running along the top of the home page: four copies, one of
+// them is a quarter of the way
+.tt-tape {
+  mask-image: linear-gradient(90deg, transparent, #000 40px calc(100% - 40px), transparent);
+}
+
+.tt-tape-run {
+  animation: tt-tape 48s linear infinite;
+}
+
+.tt-tape:hover .tt-tape-run {
+  animation-play-state: paused;
+}
+
+@keyframes tt-tape {
+  to {
+    translate: -25% 0;
+  }
+}
+
+.tt-draw {
+  stroke-dasharray: 1;
+  animation: tt-stroke 1.1s cubic-bezier(0.4, 0, 0.2, 1) backwards;
+}
+
+@keyframes tt-stroke {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+
+.tt-fill {
+  animation: tt-fill 1.1s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+}
+
+@keyframes tt-fill {
+  from {
+    width: 0;
+  }
+}
+
+.tt-ask-mark {
+  --tt-ask: #6fe0ff;
+}
+
+.tt-ask-danger .tt-ask-mark {
+  --tt-ask: #ff6b81;
+}
+
+.tt-earned {
+  --tt-ask: #32d583;
+}
+
+// "post now": the video takes off and a line of light runs to every channel
+.tt-launch-stage {
+  height: clamp(200px, 42vh, 400px);
+
+  @media (max-width: 1025px) {
+    height: clamp(180px, 34vh, 340px);
+  }
+  animation: tt-lift 0.9s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+
+  &::before {
+    content: '';
+    position: absolute;
+    inset: -70px;
+    background: radial-gradient(closest-side, #2f6bff66, transparent);
+    animation: tt-breathe 2.6s ease-in-out infinite alternate;
+  }
+
+  // one ring of light when everything arrived
+  &[data-done='true']::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border: 2px solid #6fe0ff;
+    border-radius: 24px;
+    opacity: 0;
+    animation: tt-ring 1.3s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+}
+
+.tt-beam,
+.tt-beam-light {
+  fill: none;
+  stroke: var(--new-table-border);
+  stroke-width: 2px;
+}
+
+.tt-beam-light {
+  stroke: #6fe0ff;
+  stroke-width: 3px;
+  stroke-linecap: round;
+  stroke-dasharray: 0.22 1.3;
+  animation: tt-beam 1.7s cubic-bezier(0.5, 0, 0.5, 1) infinite backwards;
+}
+
+[data-state='live'],
+[data-state='inbox'],
+[data-state='failed'] {
+  --tt-target: #32d583;
+
+  > .tt-beam-light {
+    stroke: var(--tt-target);
+    stroke-dasharray: none;
+    animation: none;
+  }
+}
+
+[data-state='inbox'] {
+  --tt-target: #f5c542;
+}
+
+[data-state='failed'] {
+  --tt-target: #ff7a85;
+}
+
+.tt-launch-hex {
+  position: relative;
+  display: grid;
+  width: 74px;
+  height: 80px;
+  padding: 2px;
+  background: var(--tt-target, var(--new-table-border));
+  clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
+  transition: background-color 0.5s ease;
+
+  > span {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--new-bgColorInner);
+    clip-path: inherit;
+  }
+}
+
+.tt-launch-target:not([data-state='sending']) .tt-launch-hex {
+  animation: tt-arrive 0.7s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.tt-launch-state {
+  color: var(--tt-target, var(--new-textItemBlur));
+}
+
+@keyframes tt-lift {
+  from {
+    opacity: 0;
+    translate: 0 38vh;
+    scale: 0.7;
+  }
+}
+
+@keyframes tt-breathe {
+  from {
+    opacity: 0.45;
+  }
+}
+
+@keyframes tt-ring {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    scale: 1.9;
+  }
+}
+
+@keyframes tt-beam {
+  from {
+    stroke-dashoffset: 0.22;
+  }
+  to {
+    stroke-dashoffset: -1.08;
+  }
+}
+
+@keyframes tt-arrive {
+  from {
+    scale: 1.45;
+  }
+}
+
+// the settings
+.tt-panel {
+  border: 1px solid var(--new-table-border);
+  border-radius: 20px;
+  background: var(--new-bgColorInner);
+}
+
+.tt-danger {
+  color: #ff7a85 !important;
+  background: color-mix(in srgb, #ff7a85 14%, transparent) !important;
+}
+
+// a question and a window, over the page
+.tt-ask,
+.tt-sheet {
+  box-shadow: 0 40px 90px -30px rgba(0, 0, 0, 0.8);
+  animation: tt-ask 0.32s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.tt-ask {
+  --tt-ask: #6fe0ff;
+  background-image: radial-gradient(
+    320px 160px at 0 0,
+    color-mix(in srgb, var(--tt-ask) 14%, transparent),
+    transparent
+  );
+}
+
+.tt-ask-danger {
+  --tt-ask: #ff6b81;
+}
+
+.tt-ask-mark {
+  color: var(--tt-ask);
+  background: color-mix(in srgb, var(--tt-ask) 16%, transparent);
+  clip-path: polygon(50% 0, 96% 25%, 96% 75%, 50% 100%, 4% 75%, 4% 25%);
+}
+
+@keyframes tt-ask {
+  from {
+    opacity: 0;
+    translate: 0 14px;
+    scale: 0.97;
+  }
+}
+
+// the menu that floats over the bottom of the page
+.tt-dock {
+  background: color-mix(in srgb, var(--new-bgColorInner) 86%, transparent);
+  backdrop-filter: blur(18px);
+  box-shadow: 0 24px 60px -18px rgba(0, 0, 0, 0.65);
+}
+
+.tt-dock-active::after {
+  content: '';
+  position: absolute;
+  bottom: -9px;
+  width: 28px;
+  height: 3px;
+  border-radius: 3px;
+  background: var(--new-textItemFocused);
+  box-shadow: 0 0 14px 1px var(--new-textItemFocused);
+}
+
+.tt-display {
+  font-family: var(--font-display), sans-serif;
+}
+
+.tt-no-scrollbar {
+  scrollbar-width: none;
+}
+
+.tt-glow {
+  box-shadow: 0 12px 34px -14px var(--new-btn-primary);
+  transition: transform 0.42s cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 0.3s ease;
+
+  &:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 16px 38px -10px var(--new-btn-primary);
+  }
+}
+
+.tt-card {
+  transition: translate 0.42s cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 0.3s ease, box-shadow 0.3s ease;
+
+  &:hover {
+    translate: 0 -3px;
+    border-color: var(--tt-state, var(--new-textItemFocused));
+    box-shadow: 0 18px 44px -26px var(--tt-state, var(--new-textItemFocused));
+  }
+}
+
+.tt-slot {
+  transition: border-color 0.3s ease, background-color 0.3s ease;
+}
+
+.tt-day {
+  position: relative;
+  transition: translate 0.42s cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 0.3s ease, box-shadow 0.3s ease, opacity 0.3s ease;
+
+  &:hover {
+    translate: 0 -3px;
+    border-color: var(--new-textItemFocused);
+    opacity: 1;
+  }
+}
+
+.tt-day-selected {
+  background: linear-gradient(
+    160deg,
+    var(--new-boxFocused),
+    var(--new-bgColorInner)
+  );
+  box-shadow: 0 0 28px -8px var(--new-textItemFocused);
+}
+
+// a light that runs around the border
+.tt-run::before {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  padding: 2px;
+  border-radius: inherit;
+  background: conic-gradient(
+    from var(--tt-angle),
+    transparent 0 68%,
+    var(--new-textItemFocused) 84%,
+    #fff 91%,
+    var(--new-btn-primary) 97%,
+    transparent
+  );
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  pointer-events: none;
+  animation: tt-orbit 6s linear infinite;
+}
+
+// the line the posts hang on, drawn from one point to the next
+.tt-line > li:not(:last-child)::before {
+  content: '';
+  position: absolute;
+  inset-inline-start: 91px;
+  top: 28px;
+  bottom: -46px;
+  width: 2px;
+  border-radius: 2px;
+  background: linear-gradient(var(--new-textItemFocused), var(--new-brand));
+  opacity: 0.55;
+  transform-origin: top;
+  animation: tt-draw 1.1s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+
+  @media (max-width: 1025px) {
+    inset-inline-start: 7px;
+    top: 12px;
+    bottom: -30px;
+  }
+}
+
+// backwards only: a transform that stays would trap the fixed menus inside
+.tt-rise {
+  animation: tt-rise 0.6s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  animation-delay: calc(min(var(--i, 0), 10) * 55ms);
+}
+
+.tt-wipe {
+  animation: tt-wipe 0.8s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+}
+
+.tt-fade {
+  animation: tt-fade 0.25s ease backwards;
+}
+
+.tt-drawer {
+  animation: tt-drawer 0.45s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+
+  @media (max-width: 1025px) {
+    animation-name: tt-sheet;
+  }
+}
+
+@keyframes tt-orbit {
+  to {
+    --tt-angle: 360deg;
+  }
+}
+@keyframes tt-draw {
+  from {
+    transform: scaleY(0);
+  }
+}
+@keyframes tt-rise {
+  from {
+    opacity: 0;
+    translate: 0 16px;
+  }
+}
+@keyframes tt-wipe {
+  from {
+    clip-path: inset(-10% 100% -20% 0);
+  }
+  to {
+    clip-path: inset(-10% -5% -20% 0);
+  }
+}
+@keyframes tt-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes tt-drawer {
+  from {
+    translate: 100% 0;
+  }
+}
+@keyframes tt-sheet {
+  from {
+    translate: 0 100%;
+  }
+}
+
+.tt-day:focus-visible,
+.tt-slot:focus-visible,
+.tt-hex button:focus-visible,
+.tt-hex a:focus-visible {
+  box-shadow: 0 0 0 2px var(--new-textItemFocused);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tt-ask,
+  .tt-sheet,
+  .tt-tape-run,
+  .tt-draw,
+  .tt-fill,
+  .tt-launch-stage,
+  .tt-launch-stage::before,
+  .tt-launch-stage::after,
+  .tt-beam-light,
+  .tt-launch-target .tt-launch-hex,
+  .tt-rise,
+  .tt-wipe,
+  .tt-fade,
+  .tt-drawer,
+  .tt-line > li::before,
+  .tt-run::before {
+    animation: none;
+  }
+  .tt-card,
+  .tt-day,
+  .tt-glow {
+    transition: none;
+  }
 }

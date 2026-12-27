@@ -2,9 +2,122 @@ import { PrismaRepository } from '@gitroom/nestjs-libraries/database/prisma/pris
 import { Injectable } from '@nestjs/common';
 import { SaveMediaInformationDto } from '@gitroom/nestjs-libraries/dtos/media/save.media.information.dto';
 
+export interface PurgeableMedia {
+  id: string;
+  name: string;
+  path: string;
+  organizationId: string;
+  createdAt: Date;
+  deletedAt: Date | null;
+}
+
 @Injectable()
 export class MediaRepository {
-  constructor(private _media: PrismaRepository<'media'>) {}
+  constructor(
+    private _media: PrismaRepository<'media'>,
+    private _post: PrismaRepository<'post'>,
+    private _sets: PrismaRepository<'sets'>,
+    private _signatures: PrismaRepository<'signatures'>,
+    private _integration: PrismaRepository<'integration'>
+  ) {}
+
+  // Files that may be old enough to remove, a page at a time
+  getPurgeable(
+    olderThan: Date,
+    after?: string
+  ): Promise<PurgeableMedia[]> {
+    return this._media.model.media.findMany({
+      where: {
+        status: { notIn: ['purged', 'processing'] },
+        OR: [{ createdAt: { lt: olderThan } }, { deletedAt: { not: null } }],
+        // pictures of accounts and apps stay
+        userPicture: { none: {} },
+        oauthApps: { none: {} },
+        agencies: { none: {} },
+        ...(after ? { id: { gt: after } } : {}),
+      },
+      orderBy: { id: 'asc' },
+      take: 200,
+      select: {
+        id: true,
+        name: true,
+        path: true,
+        organizationId: true,
+        createdAt: true,
+        deletedAt: true,
+      },
+    });
+  }
+
+  // The posts with the file (file names are random, so a name is enough), and
+  // if anything else still shows it
+  async getMediaUse({ id, name, organizationId }: PurgeableMedia) {
+    const has = [{ contains: name }, { contains: id }];
+    const [posts, ...others] = await Promise.all([
+      this._post.model.post.findMany({
+        where: {
+          organizationId,
+          deletedAt: null,
+          OR: [
+            ...has.map((image) => ({ image })),
+            { settings: { contains: name } },
+            { content: { contains: name } },
+          ],
+        },
+        select: {
+          state: true,
+          publishDate: true,
+          publishedAt: true,
+          updatedAt: true,
+          intervalInDays: true,
+        },
+      }),
+      this._sets.model.sets.count({
+        where: { organizationId, OR: has.map((content) => ({ content })) },
+      }),
+      this._signatures.model.signatures.count({
+        where: {
+          organizationId,
+          deletedAt: null,
+          content: { contains: name },
+        },
+      }),
+      this._integration.model.integration.count({
+        where: {
+          organizationId,
+          deletedAt: null,
+          picture: { contains: name },
+        },
+      }),
+      // the cover of a video that is still here
+      this._media.model.media.count({
+        where: {
+          organizationId,
+          status: { not: 'purged' },
+          thumbnail: { contains: name },
+        },
+      }),
+    ]);
+    return { posts, kept: others.some((p) => p > 0) };
+  }
+
+  markPurged(id: string) {
+    return this._media.model.media.update({
+      where: { id },
+      data: { status: 'purged', deletedAt: new Date() },
+      select: { id: true },
+    });
+  }
+
+  countPurged(org: string, ids: string[], names: string[]) {
+    return this._media.model.media.count({
+      where: {
+        organizationId: org,
+        status: 'purged',
+        OR: [{ id: { in: ids } }, { name: { in: names } }],
+      },
+    });
+  }
 
   saveFile(org: string, fileName: string, filePath: string, originalName?: string) {
     return this._media.model.media.create({

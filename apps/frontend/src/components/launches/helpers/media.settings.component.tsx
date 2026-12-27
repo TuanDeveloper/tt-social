@@ -7,8 +7,7 @@ import { useFetch } from '@gitroom/helpers/utils/custom.fetch';
 import { hasExtension } from '@gitroom/helpers/utils/has.extension';
 import { useLaunchStore } from '@gitroom/frontend/components/new-launch/store';
 import { useVariables } from '@gitroom/react/helpers/variable.context';
-import { useModals } from '@gitroom/frontend/components/layout/new-modal';
-import { MediaBox } from '@gitroom/frontend/components/media/media.component';
+import { usePickMedia } from '@gitroom/frontend/components/media/use.pick.media';
 const postUrlEmitter = new EventEmitter();
 
 export const MediaSettingsLayout = () => {
@@ -313,7 +312,14 @@ export const MediaComponentInner: FC<{
   const { onClose, onSelect, media } = props;
   const setActivateExitButton = useLaunchStore((e) => e.setActivateExitButton);
   const newFetch = useFetch();
-  const modals = useModals();
+  const { pick, uploading } = usePickMedia({
+    type: 'image-static',
+    onPick: ([media]) => {
+      setNewThumbnail(null);
+      setThumbnail(media.path);
+      setThumbnailTimestamp(null);
+    },
+  });
   const [newThumbnail, setNewThumbnail] = useState<string | null>(null);
   const [isEditingThumbnail, setIsEditingThumbnail] = useState(false);
   const [altText, setAltText] = useState<string>(media?.alt || '');
@@ -406,34 +412,11 @@ export const MediaComponentInner: FC<{
                     Select Frame
                   </button>
                   <button
-                    disabled={loading}
-                    onClick={() =>
-                      modals.openModal({
-                        title: 'Media Library',
-                        askClose: false,
-                        closeOnEscape: true,
-                        fullScreen: true,
-                        size: 'calc(100% - 80px)',
-                        height: 'calc(100% - 80px)',
-                        children: (close) => (
-                          <MediaBox
-                            type="image-static"
-                            closeModal={close}
-                            setMedia={(m) => {
-                              const [first] = m || [];
-                              if (first) {
-                                setNewThumbnail(null);
-                                setThumbnail(first.path);
-                                setThumbnailTimestamp(null);
-                              }
-                            }}
-                          />
-                        ),
-                      })
-                    }
+                    disabled={loading || uploading}
+                    onClick={pick}
                     className="bg-third text-textColor px-6 py-2 rounded-lg hover:bg-opacity-80 transition-all flex-1 border border-tableBorder whitespace-nowrap"
                   >
-                    From Gallery
+                    Chọn ảnh từ máy
                   </button>
                   {(thumbnail || newThumbnail) && (
                     <button

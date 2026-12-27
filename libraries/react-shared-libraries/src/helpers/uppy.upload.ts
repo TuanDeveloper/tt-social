@@ -1,4 +1,4 @@
-import XHRUpload from '@uppy/xhr-upload';
+import { ChunkUpload } from '@gitroom/react/helpers/chunk.upload';
 import AwsS3Multipart from '@uppy/aws-s3';
 import sha256 from 'sha256';
 import { BasePlugin } from '@uppy/core';
@@ -186,10 +186,9 @@ export const getUppyUploadPlugin = (
       };
     case 'local':
       return {
-        plugin: XHRUpload,
+        plugin: ChunkUpload,
         options: {
-          endpoint: `${backendUrl}/media/upload-server`,
-          withCredentials: true,
+          endpoint: `${backendUrl}/media/upload-chunk`,
         },
       };
 

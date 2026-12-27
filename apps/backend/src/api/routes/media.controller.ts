@@ -22,6 +22,7 @@ import handleR2Upload from '@gitroom/nestjs-libraries/upload/r2.uploader';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { streamUploadOptions } from '@gitroom/nestjs-libraries/upload/multer.stream.engine';
 import { SubscriptionService } from '@gitroom/nestjs-libraries/database/prisma/subscriptions/subscription.service';
+import { receiveChunk } from '@gitroom/nestjs-libraries/upload/chunk.upload';
 import { UploadFactory } from '@gitroom/nestjs-libraries/upload/upload.factory';
 import { SaveMediaInformationDto } from '@gitroom/nestjs-libraries/dtos/media/save.media.information.dto';
 import { VideoDto } from '@gitroom/nestjs-libraries/dtos/videos/video.dto';
@@ -134,6 +135,24 @@ export class MediaController {
       file.path,
       file.originalname
     );
+  }
+
+  @Post('/upload-chunk')
+  async uploadChunk(
+    @GetOrgFromRequest() org: Organization,
+    @Req() req: Request,
+    @Query()
+    query: { id: string; offset: string; total: string; name: string }
+  ) {
+    const file = await receiveChunk(org.id, req, query);
+    return file
+      ? this._mediaService.saveFile(
+          org.id,
+          file.filename,
+          file.path,
+          file.originalname
+        )
+      : { received: true };
   }
 
   @Post('/information')

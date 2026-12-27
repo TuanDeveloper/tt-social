@@ -88,9 +88,9 @@ const YoutubeSettings: FC = () => {
           value: 'public',
         })}
       >
-        {type.map((t) => (
-          <option key={t.value} value={t.value}>
-            {t.label}
+        {type.map((option) => (
+          <option key={option.value} value={option.value}>
+            {t(`youtube_${option.value}`, option.label)}
           </option>
         ))}
       </Select>
@@ -100,9 +100,9 @@ const YoutubeSettings: FC = () => {
           value: 'no',
         })}
       >
-        {madeForKids.map((t) => (
-          <option key={t.value} value={t.value}>
-            {t.label}
+        {madeForKids.map((option) => (
+          <option key={option.value} value={option.value}>
+            {t(option.value, option.label)}
           </option>
         ))}
       </Select>

@@ -343,7 +343,7 @@ export const withProvider = function <T extends object>(params: {
               !!data?.internalPlugs?.length ||
               hasAutomations) &&
               createPortal(
-                <div data-id={props.id} className={isGlobal ? 'bg-newSettings pb-[12px] px-[12px] mobile:bg-transparent mobile:px-[16px]' : 'hidden bg-newSettings px-[12px] pb-[12px] mobile:bg-transparent mobile:px-[16px]'}>
+                <div data-id={props.id} className={isGlobal ? 'p-[16px] mobile:bg-transparent mobile:px-[16px]' : 'hidden p-[16px] mobile:bg-transparent mobile:px-[16px]'}>
                   {isGlobal && (
                     <style>{`#wrapper-settings {display: flex !important} #social-empty {display: block !important;}`}</style>
                   )}
@@ -363,7 +363,7 @@ export const withProvider = function <T extends object>(params: {
                           channel={selectedIntegration?.integration.internalId}
                           className="absolute bottom-0 end-0"
                           iconClassName="rounded-[16px] min-w-[16px] min-h-[16px] w-[16px] h-[16px]"
-                          markClassName="-mb-[4px] -me-[8px] bg-newSettings"
+                          markClassName="-mb-[4px] -me-[8px] bg-newBgColorInner"
                         />
                       </div>
                       <div className="text-[20px]">{selectedIntegration?.integration.name}</div>

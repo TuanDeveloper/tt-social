@@ -489,6 +489,7 @@ export class YoutubeProvider extends SocialAbstract implements SocialProvider {
   // Resolves the total byte size of the media without loading it into memory:
   // a HEAD request for remote URLs, statSync for local files.
   private async youtubeMediaSize(path: string): Promise<number> {
+    path = this.ownUploadPath(path);
     if (path.indexOf('http') === 0) {
       // the media path is user-influenced, keep the SSRF-safe dispatcher that
       // this.fetch applies to every other outbound request. identity encoding
@@ -519,6 +520,7 @@ export class YoutubeProvider extends SocialAbstract implements SocialProvider {
   // never hold the whole file in memory: a ranged GET for remote URLs, a ranged
   // read stream for local files.
   private async youtubeChunkStream(path: string, start: number, end: number) {
+    path = this.ownUploadPath(path);
     if (path.indexOf('http') === 0) {
       // identity encoding so the store keeps content-length and can answer
       // with the requested range: a transformed (compressed) response loses
@@ -945,13 +947,10 @@ export class YoutubeProvider extends SocialAbstract implements SocialProvider {
             return await youtubeClient.thumbnails.set({
               videoId,
               media: {
-                body: (
-                  await this.getSsrfSafeAxios()({
-                    url: pendingData.thumbnail,
-                    method: 'GET',
-                    responseType: 'stream',
-                  })
-                ).data,
+                body: await this.mediaStream(
+                  pendingData.thumbnail,
+                  this.identifier
+                ),
               },
             });
           } catch (err: any) {
@@ -1096,6 +1095,15 @@ export class YoutubeProvider extends SocialAbstract implements SocialProvider {
 
       const acc = [] as any[];
       acc.push({
+        label: 'Views',
+        aggregation: 'sum',
+        data: mappedData?.map((p: any) => ({
+          total: p.views,
+          date: p.day,
+        })),
+      });
+
+      acc.push({
         label: 'Estimated Minutes Watched',
         aggregation: 'sum',
         data: mappedData?.map((p: any) => ({
@@ -1107,6 +1115,7 @@ export class YoutubeProvider extends SocialAbstract implements SocialProvider {
       acc.push({
         label: 'Average View Duration',
         average: true,
+        seconds: true,
         data: mappedData?.map((p: any) => ({
           total: p.averageViewDuration,
           date: p.day,
@@ -1153,6 +1162,122 @@ export class YoutubeProvider extends SocialAbstract implements SocialProvider {
     } catch (err) {
       return [];
     }
+  }
+
+  private async latestVideos(accessToken: string) {
+    const { client, youtube } = clientAndYoutube();
+    client.setCredentials({ access_token: accessToken });
+    const youtubeClient = youtube(client);
+    const channel = (
+      await youtubeClient.channels.list({
+        part: ['statistics', 'contentDetails'],
+        mine: true,
+      })
+    ).data.items?.[0];
+    const playlistId = channel?.contentDetails?.relatedPlaylists?.uploads;
+    // a channel without any upload has no such playlist
+    const items = playlistId
+      ? await youtubeClient.playlistItems
+          .list({ part: ['contentDetails'], playlistId, maxResults: 50 })
+          .then(({ data }) => data.items || [])
+          .catch((err) => {
+            if (Number(err?.code || err?.status) === 404) {
+              return [];
+            }
+            throw err;
+          })
+      : [];
+    const ids = items
+      .map((item) => item.contentDetails?.videoId)
+      .filter((id): id is string => !!id);
+    const videos = ids.length
+      ? (
+          await youtubeClient.videos.list({
+            part: ['snippet', 'statistics', 'status'],
+            id: ids,
+          })
+        ).data.items || []
+      : [];
+    return { client, channel, videos };
+  }
+
+  async channelVideos(id: string, accessToken: string) {
+    const { client, videos } = await this.latestVideos(accessToken);
+    const since = dayjs().subtract(7, 'day').format('YYYY-MM-DD');
+    const gained = new Map<string, number>();
+    const { data } = await clientAndYoutube()
+      .youtubeAnalytics(client)
+      .reports.query({
+        ids: 'channel==MINE',
+        startDate: since,
+        endDate: dayjs().format('YYYY-MM-DD'),
+        metrics: 'views',
+        dimensions: 'video',
+        sort: '-views',
+        maxResults: 200,
+      })
+      .catch(() => ({ data: undefined as any }));
+    for (const [video, views] of data?.rows || []) {
+      gained.set(String(video), Number(views) || 0);
+    }
+
+    return videos
+      .filter((video) => video.status?.privacyStatus !== 'private')
+      .map((video) => ({
+        id: video.id!,
+        title: video.snippet?.title || '',
+        // the sizes between these two come with black bars
+        image:
+          video.snippet?.thumbnails?.maxres?.url ||
+          video.snippet?.thumbnails?.medium?.url ||
+          video.snippet?.thumbnails?.default?.url ||
+          '',
+        url: `https://www.youtube.com/watch?v=${video.id}`,
+        publishDate: video.snippet?.publishedAt || '',
+        views: Number(video.statistics?.viewCount) || 0,
+        likes: Number(video.statistics?.likeCount) || 0,
+        comments: Number(video.statistics?.commentCount) || 0,
+        ...(data ? { gained: gained.get(video.id!) || 0, since } : {}),
+      }));
+  }
+
+  async earningProgress(id: string, accessToken: string) {
+    const { client, channel, videos } = await this.latestVideos(accessToken);
+    const analytics = clientAndYoutube().youtubeAnalytics(client);
+    const byType = async (metric: string, days: number) => {
+      const { data } = await analytics.reports.query({
+        ids: 'channel==MINE',
+        startDate: dayjs().subtract(days, 'day').format('YYYY-MM-DD'),
+        endDate: dayjs().format('YYYY-MM-DD'),
+        metrics: metric,
+        dimensions: 'creatorContentType',
+      });
+      return (data.rows || []).map(([type, value]) => ({
+        shorts: /^shorts$/i.test(String(type)),
+        value: Number(value) || 0,
+      }));
+    };
+    const total = (rows: { value: number }[]) =>
+      rows.reduce((sum, row) => sum + row.value, 0);
+
+    // YouTube leaves Shorts out of the watch hours, and counts only the
+    // engaged views of Shorts
+    const [minutes, views] = await Promise.all([
+      byType('estimatedMinutesWatched', 365),
+      byType('engagedViews', 90),
+    ]);
+    const from = dayjs().subtract(90, 'day');
+
+    return {
+      subscribers: Number(channel?.statistics?.subscriberCount) || 0,
+      uploads: videos.filter(
+        (video) =>
+          video.status?.privacyStatus === 'public' &&
+          dayjs(video.snippet?.publishedAt).isAfter(from)
+      ).length,
+      watchHours: total(minutes.filter((row) => !row.shorts)) / 60,
+      shortsViews: total(views.filter((row) => row.shorts)),
+    };
   }
 
   async postAnalytics(

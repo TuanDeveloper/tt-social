@@ -252,6 +252,7 @@ export class OAuthRepository {
         },
         user: {
           deletedAt: null,
+          access: 'approved',
         },
       },
       include: {

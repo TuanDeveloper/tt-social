@@ -50,6 +50,7 @@ export const Button: FC<
         `${
           secondary ? 'bg-third' : 'bg-forth text-white'
         } px-[24px] h-[40px] cursor-pointer items-center justify-center flex relative`,
+        !props?.className?.includes('rounded') && 'rounded-[10px]',
         props?.className
       )}
     >

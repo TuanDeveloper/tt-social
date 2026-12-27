@@ -22,6 +22,22 @@ export class AnalyticsController {
     return this._integrationService.checkAnalytics(org, integration, date);
   }
 
+  @Get('/:integration/videos')
+  getVideos(
+    @GetOrgFromRequest() org: Organization,
+    @Param('integration') integration: string
+  ) {
+    return this._integrationService.getChannelVideos(org.id, integration);
+  }
+
+  @Get('/:integration/earning')
+  getEarning(
+    @GetOrgFromRequest() org: Organization,
+    @Param('integration') integration: string
+  ) {
+    return this._integrationService.getEarningProgress(org.id, integration);
+  }
+
   @Get('/:integration/posts')
   async getIntegrationPosts(
     @GetOrgFromRequest() org: Organization,

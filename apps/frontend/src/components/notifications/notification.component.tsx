@@ -30,6 +30,35 @@ function replaceLinks(text: string) {
     );
   });
 }
+// the server writes them in English, the usual ones are told again here
+const translateNotification = (text: string, t: ReturnType<typeof useT>) => {
+  const values = (platform: string, detail: string) => ({
+    platform,
+    detail,
+    interpolation: { escapeValue: false },
+  });
+  const published = text.match(
+    /^Your post has been published on (.+?) at (\S+)$/i
+  );
+  if (published) {
+    return t(
+      'notification_published',
+      'Published on {{platform}}: {{detail}}',
+      values(published[1], published[2])
+    ) as string;
+  }
+  const failed = text.match(
+    /^An error occurred while posting on (.+?)(?:: ([\s\S]*))?$/i
+  );
+  if (failed) {
+    return t(
+      'notification_failed',
+      'Could not post to {{platform}}: {{detail}}',
+      values(failed[1], failed[2] || '')
+    ) as string;
+  }
+  return text;
+};
 export const ShowNotification: FC<{
   notification: {
     createdAt: string;
@@ -38,6 +67,7 @@ export const ShowNotification: FC<{
   newNotification: boolean;
 }> = (props) => {
   const { notification, newNotification } = props;
+  const t = useT();
   const createdAt = newDayjs(notification.createdAt);
   const isWithin24h = newDayjs().diff(createdAt, 'hour') < 24;
   const fullDate = createdAt.format('MMM D, YYYY h:mm A');
@@ -45,7 +75,7 @@ export const ShowNotification: FC<{
     <div className="flex gap-[12px] px-[16px] py-[14px] border-b border-newTableBorder last:border-b-0">
       <div className="flex-1 min-w-0 flex flex-col gap-[4px]">
         <div className="text-[14px] leading-[20px] break-words">
-          {replaceLinks(notification.content)}
+          {replaceLinks(translateNotification(notification.content, t))}
         </div>
         <div
           className="text-[12px] text-textItemBlur"
@@ -113,7 +143,7 @@ export const NotificationOpenComponent = () => {
         )}
         {!isLoading && !notifications.length && (
           <div className="flex flex-col items-center justify-center gap-[12px] py-[40px] px-[16px] text-center">
-            <div className="w-[48px] h-[48px] rounded-full bg-[#612bd3]/10 flex items-center justify-center text-[#612bd3]">
+            <div className="w-[48px] h-[48px] rounded-full bg-[#2F6BFF]/10 flex items-center justify-center text-[#2F6BFF]">
               <svg
                 xmlns="http://www.w3.org/2000/svg"
                 width="24"

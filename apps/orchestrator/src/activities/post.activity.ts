@@ -1,3 +1,4 @@
+import { MembersService } from '@gitroom/nestjs-libraries/database/prisma/members/members.service';
 import { Injectable } from '@nestjs/common';
 import {
   Activity,
@@ -105,7 +106,8 @@ export class PostActivity {
     private _refreshIntegrationService: RefreshIntegrationService,
     private _webhookService: WebhooksService,
     private _temporalService: TemporalService,
-    private _subscriptionService: SubscriptionService
+    private _subscriptionService: SubscriptionService,
+    private _membersService: MembersService
   ) {}
 
   @ActivityMethod()
@@ -185,6 +187,11 @@ export class PostActivity {
 
   @ActivityMethod()
   async getPostsList(orgId: string, postId: string) {
+    // the owner of the server paused this member, nothing goes out
+    if (await this._membersService.isOrgBlocked(orgId)) {
+      return [];
+    }
+
     if (process.env.STRIPE_SECRET_KEY) {
       const subscription = await this._subscriptionService.getSubscription(
         orgId

@@ -11,10 +11,11 @@ import React, {
   useEffect,
   useMemo,
 } from 'react';
-import { Button } from '@gitroom/react/form/button';
 import { useHotkeys } from 'react-hotkeys-hook';
 import clsx from 'clsx';
 import { EventEmitter } from 'events';
+import i18next from '@gitroom/react/translation/i18next';
+import { TrashIcon } from '@gitroom/frontend/components/ui/icons';
 
 interface OpenModalInterface {
   title?: any;
@@ -25,6 +26,8 @@ interface OpenModalInterface {
   closeOnEscape?: boolean;
   withCloseButton?: boolean;
   destructive?: boolean;
+  // a short question: a small card with nothing but its content
+  dialog?: boolean;
   askClose?: boolean;
   onClose?: () => void;
   children: ReactNode | ((close: () => void) => ReactNode);
@@ -130,6 +133,51 @@ export const Component: FC<{
     [isLast, closeModalFunction]
   );
 
+  if (modal.dialog) {
+    return (
+      <CurrentModalContext.Provider value={{ id: modal.id }}>
+        <div
+          style={{ zIndex }}
+          onClick={closeModalFunction}
+          className="fixed inset-0 flex items-center justify-center p-[16px] mobile:items-end bg-[#04061299] backdrop-blur-[6px] animate-fadeIn text-newTextColor"
+        >
+          <div
+            role="alertdialog"
+            aria-modal="true"
+            aria-labelledby={`title-${modal.id}`}
+            onClick={(e) => e.stopPropagation()}
+            className={clsx(
+              'tt-ask w-full max-w-[420px] max-h-full overflow-y-auto rounded-[24px] border border-newTableBorder bg-newBgColorInner p-[24px]',
+              modal.destructive && 'tt-ask-danger'
+            )}
+          >
+            <div className="flex items-start gap-[16px]">
+              <span
+                aria-hidden="true"
+                className="tt-ask-mark shrink-0 w-[46px] h-[46px] flex items-center justify-center"
+              >
+                {modal.destructive ? (
+                  <TrashIcon size={20} />
+                ) : (
+                  <span className="text-[22px] font-[700]">?</span>
+                )}
+              </span>
+              <div className="flex-1 min-w-0">
+                <h2
+                  id={`title-${modal.id}`}
+                  className="text-[19px] leading-[26px] font-[700] pt-[1px]"
+                >
+                  {modal.title}
+                </h2>
+                {RenderComponent}
+              </div>
+            </div>
+          </div>
+        </div>
+      </CurrentModalContext.Provider>
+    );
+  }
+
   if (modal.removeLayout) {
     return (
       <div
@@ -179,8 +227,7 @@ export const Component: FC<{
         onClick={closeModalFunction}
         style={{ zIndex }}
         className={clsx(
-          'fixed flex left-0 top-0 min-w-full min-h-full bg-popup transition-all animate-fadeIn overflow-y-auto text-newTextColor',
-          !modal.fullScreen && 'pb-[50px]'
+          'fixed flex left-0 top-0 min-w-full min-h-full h-full bg-[#04061299] backdrop-blur-[6px] transition-all animate-fadeIn overflow-y-auto text-newTextColor'
         )}
       >
         <div className="relative flex-1">
@@ -194,8 +241,8 @@ export const Component: FC<{
               'absolute min-w-full mobile:w-full',
               !modal.fullScreen
                 ? modal.top
-                  ? ''
-                  : 'min-h-full pt-[100px] pb-[100px] mobile:pt-[24px] mobile:pb-[24px] mobile:px-[8px]'
+                  ? 'min-h-full flex justify-center items-center'
+                  : 'min-h-full flex justify-center items-center py-[32px] mobile:py-[16px] mobile:px-[8px]'
                 : 'h-screen mobile:h-dvh',
               modal.size && modal.height
                 ? 'flex justify-center items-center'
@@ -205,10 +252,9 @@ export const Component: FC<{
             <div
               className={clsx(
                 !modal.removeLayout &&
-                  'gap-[40px] p-[32px] mobile:gap-[24px] mobile:p-[16px]',
-                'bg-newBgColorInner mx-auto flex flex-col w-fit rounded-[24px] mobile:rounded-[16px] relative mobile:!max-w-full',
-                modal.destructive && 'border-2 border-red-700',
-                modal.size ? '' : 'min-w-[600px] mobile:min-w-0 mobile:w-full',
+                  'gap-[20px] p-[24px] mobile:gap-[16px] mobile:p-[16px]',
+                'tt-sheet bg-newBgColorInner border border-newTableBorder mx-auto flex flex-col w-fit rounded-[24px] mobile:rounded-[20px] relative mobile:!max-w-full',
+                modal.size ? '' : 'min-w-[540px] mobile:min-w-0 mobile:w-full',
                 modal.fullScreen && 'h-full'
               )}
               {...((!!modal.size || !!modal.height || !!modal.maxSize) && {
@@ -220,15 +266,22 @@ export const Component: FC<{
               })}
               onClick={(e) => e.stopPropagation()}
             >
-              <div className="flex items-center">
-                <div className="text-[24px] mobile:text-[20px] mobile:pe-[28px] font-[600] flex-1">
+              <div
+                className={clsx(
+                  'flex items-center',
+                  !!modal.title &&
+                    'min-h-[36px] pb-[16px] border-b border-newTableBorder'
+                )}
+              >
+                <div className="text-[20px] mobile:text-[18px] pe-[44px] font-[700] flex-1">
                   {modal.title}
                 </div>
                 {typeof modal.withCloseButton === 'undefined' ||
                 modal.withCloseButton ? (
                   <div className="cursor-pointer">
                     <button
-                      className="outline-none absolute end-[20px] top-[20px] mobile:end-[12px] mobile:top-[12px] mantine-UnstyledButton-root mantine-ActionIcon-root hover:bg-tableBorder cursor-pointer mantine-Modal-close mantine-1dcetaa"
+                      className="absolute z-[10] end-[20px] top-[22px] mobile:end-[12px] mobile:top-[14px] w-[36px] h-[36px] flex items-center justify-center rounded-[12px] border border-newTableBorder text-textItemBlur transition-colors hover:border-textItemFocused hover:text-textItemFocused"
+                      aria-label={i18next.t('composer_close', 'Close')}
                       type="button"
                       onClick={closeModalFunction}
                     >
@@ -359,27 +412,40 @@ export const DecisionModal: FC<{
   const { closeCurrent } = useModals();
   return (
     <div className="flex flex-col">
-      <div className="max-w-[600px]">{description}</div>
-      <div className="flex gap-[12px] mt-[16px]">
-        <Button
-          className={destructive ? '!bg-red-800' : undefined}
-          onClick={() => {
-            resolution(true);
-            closeCurrent();
-          }}
-        >
-          {approveLabel}
-        </Button>
+      <div className="mt-[6px] text-[14px] leading-[21px] text-textItemBlur whitespace-pre-line break-words">
+        {description}
+      </div>
+      <div className="flex justify-end flex-wrap gap-[10px] mt-[22px]">
         {!onlyApprove && (
-          <Button
+          <button
+            type="button"
+            // the safe answer is the one Enter gives
+            autoFocus={!!destructive}
+            className="h-[42px] px-[18px] rounded-[13px] border border-newTableBorder text-[14px] font-[600] transition-colors hover:border-textItemFocused hover:text-textItemFocused"
             onClick={() => {
               resolution(false);
               closeCurrent();
             }}
           >
             {cancelLabel}
-          </Button>
+          </button>
         )}
+        <button
+          type="button"
+          autoFocus={!destructive}
+          className={clsx(
+            'h-[42px] px-[20px] rounded-[13px] text-[14px] font-[700] text-white transition-colors',
+            destructive
+              ? 'bg-[#d92d4a] hover:bg-[#e8445f]'
+              : 'bg-btnPrimary hover:bg-btnPrimaryHover'
+          )}
+          onClick={() => {
+            resolution(true);
+            closeCurrent();
+          }}
+        >
+          {approveLabel}
+        </button>
       </div>
     </div>
   );
@@ -418,11 +484,14 @@ export const useDecisionModal = () => {
   const modals = useModals();
   const open = useCallback(
     ({
-      title = 'Are you sure?',
-      description = 'Are you sure you want to close this modal?' as any,
+      title = i18next.t('are_you_sure', 'Are you sure?') as string,
+      description = i18next.t(
+        'are_you_sure_you_want_to_close_the_window',
+        'Are you sure you want to close the window?'
+      ) as any,
       onlyApprove = false,
-      approveLabel = 'Yes',
-      cancelLabel = 'No',
+      approveLabel = i18next.t('yes_close', 'Yes, close') as string,
+      cancelLabel = i18next.t('no_cancel', 'No, cancel!') as string,
       destructive = false,
       newRes = undefined as any,
     } = {}) => {
@@ -430,8 +499,10 @@ export const useDecisionModal = () => {
         modals.openModal({
           title,
           askClose: false,
+          dialog: true,
           destructive,
-          onClose: () => res(false),
+          // closed without an answer (Escape, a click outside) is a no
+          onClose: () => (newRes ? newRes(false) : res(false)),
           children: (
             <DecisionModal
               onlyApprove={onlyApprove}

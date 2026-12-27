@@ -6,18 +6,15 @@ import { orderBy, uniqBy } from 'lodash';
 import clsx from 'clsx';
 import ImageWithFallback from '@gitroom/react/helpers/image.with.fallback';
 import {
-  isBrandMark,
   PlatformIcon,
 } from '@gitroom/frontend/components/ui/platform.icon.component';
 import { useFetch } from '@gitroom/helpers/utils/custom.fetch';
 import { RenderAnalytics } from '@gitroom/frontend/components/platform-analytics/render.analytics';
 import dayjs from 'dayjs';
 import { Button } from '@gitroom/react/form/button';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useToaster } from '@gitroom/react/toaster/toaster';
 import { useT } from '@gitroom/react/translation/get.transation.service.client';
-import useCookie from 'react-use-cookie';
-import { SVGLine } from '@gitroom/frontend/components/launches/launches.component';
 import { LoadingComponent } from '@gitroom/frontend/components/layout/loading';
 import {
   suggestedFeatures,
@@ -45,10 +42,11 @@ export const PlatformAnalytics = () => {
   const t = useT();
   const router = useRouter();
 
-  const [current, setCurrent] = useState(0);
+  // the overview opens a channel directly (?channel=)
+  const channel = useSearchParams().get('channel');
+  const [selected, setCurrent] = useState<number>();
   const [key, setKey] = useState(7);
   const [refresh, setRefresh] = useState(false);
-  const [collapseMenu, setCollapseMenu] = useCookie('collapseMenu', '0');
   const toaster = useToaster();
   const reconnectSuggested = useReconnectSuggested('analytics');
   const load = useCallback(async () => {
@@ -72,6 +70,12 @@ export const PlatformAnalytics = () => {
       ['desc', 'asc', 'asc']
     );
   }, [data]);
+  const current =
+    selected ??
+    Math.max(
+      sortedIntegrations.findIndex((p: any) => p.id === channel),
+      0
+    );
   const { data: analyticsProviders } = useAnalyticsProviders(
     !isLoading && !sortedIntegrations.length
   );
@@ -146,151 +150,94 @@ export const PlatformAnalytics = () => {
     );
   }
   return (
-    <>
-      <div
-        className={clsx(
-          'bg-newBgColorInner p-[20px] mobile:p-[12px] flex flex-col gap-[15px] transition-all mobile:w-full',
-          collapseMenu === '1' ? 'group sidebar w-[100px]' : 'w-[260px]'
-        )}
-      >
-        <div className="flex gap-[12px] flex-col">
-          <div className="flex items-center mobile:hidden">
-            <h2 className="group-[.sidebar]:hidden flex-1 text-[20px] font-[500]">
-              {t('channels')}
-            </h2>
-            <div
-              onClick={() => setCollapseMenu(collapseMenu === '1' ? '0' : '1')}
-              className="group-[.sidebar]:rotate-[180deg] group-[.sidebar]:mx-auto text-btnText bg-btnSimple rounded-[6px] w-[24px] h-[24px] flex items-center justify-center cursor-pointer select-none"
-            >
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                width="7"
-                height="13"
-                viewBox="0 0 7 13"
-                fill="none"
-              >
-                <path
-                  d="M6 11.5L1 6.5L6 1.5"
-                  stroke="currentColor"
-                  strokeWidth="1.5"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-              </svg>
-            </div>
-          </div>
-          <div className="flex gap-[15px] mobile:gap-[12px] flex-col mobile:flex-row mobile:overflow-x-auto mobile:ps-[12px] mobile:pt-[6px] mobile:pb-[6px] scrollbar scrollbar-thumb-fifth scrollbar-track-newBgColor">
-            {sortedIntegrations.map((integration, index) => (
+    <div className="flex-1 min-w-0 px-[20px] pb-[20px] mobile:px-[8px]">
+      <div className="max-w-[1480px] mx-auto flex flex-col gap-[16px]">
+        <h2 className="tt-wipe text-[36px] leading-[44px] mobile:text-[28px] mobile:leading-[36px] font-[700]">
+          {t('menu_analytics', t('analytics', 'Analytics'))}
+        </h2>
+        <div className="flex gap-[10px] overflow-x-auto tt-no-scrollbar p-[2px]">
+          {sortedIntegrations.map((integration, index) => {
+            const on = currentIntegration.id === integration.id;
+            const suggested =
+              !!suggestedFeatures('analytics', integration).length;
+            return (
               <div
                 key={integration.id}
-                onClick={() => {
-                  if (integration.refreshNeeded) {
-                    toaster.show(
-                      'Please reconnect the channel from the calendar',
-                      'warning'
-                    );
-                    return;
-                  }
-                  setRefresh(true);
-                  setTimeout(() => {
-                    setRefresh(false);
-                  }, 10);
-                  setCurrent(index);
-                }}
                 className={clsx(
-                  'flex gap-[12px] items-center group/profile justify-center hover:bg-boxHover rounded-e-[8px] mobile:shrink-0',
-                  currentIntegration.id !== integration.id && 'cursor-pointer',
-                  currentIntegration.id !== integration.id &&
-                    !isBrandMark(integration.identifier) &&
-                    'opacity-20 hover:opacity-100'
+                  'shrink-0 flex items-center rounded-[16px] border transition-colors',
+                  on
+                    ? 'border-textItemFocused bg-boxFocused'
+                    : 'border-newTableBorder bg-newBgColorInner hover:border-textItemFocused'
                 )}
               >
-                {/* a brand mark can't be dimmed with its row: the avatar and
-                    the name are instead (see isBrandMark) */}
-                <div
-                  className={clsx(
-                    'relative rounded-full flex justify-center items-center gap-[6px]',
-                    isBrandMark(integration.identifier)
-                      ? 'isolate'
-                      : integration.disabled && 'opacity-50'
-                  )}
+                <button
+                  type="button"
+                  aria-pressed={on}
+                  onClick={() => {
+                    if (integration.refreshNeeded) {
+                      toaster.show(
+                        t(
+                          'analytics_reconnect_first',
+                          'Please reconnect the channel from the calendar'
+                        ),
+                        'warning'
+                      );
+                      return;
+                    }
+                    setRefresh(true);
+                    setTimeout(() => {
+                      setRefresh(false);
+                    }, 10);
+                    setCurrent(index);
+                  }}
+                  className="flex items-center gap-[10px] h-[56px] ps-[10px] pe-[16px]"
                 >
-                  {(integration.inBetweenSteps ||
-                    integration.refreshNeeded) && (
-                    <div className="absolute start-0 top-0 w-[39px] h-[46px] cursor-pointer">
-                      <div className="bg-red-500 w-[15px] h-[15px] rounded-full -start-[7px] top-[5px] absolute z-[200] text-[10px] flex justify-center items-center">
-                        !
-                      </div>
-                      <div className="bg-primary/60 w-[39px] h-[46px] start-0 top-0 absolute rounded-full z-[199]" />
-                    </div>
-                  )}
-                  {!!suggestedFeatures('analytics', integration).length && (
-                    <div
-                      className="bg-amber-600 text-white font-bold w-[15px] h-[15px] rounded-full -start-[7px] top-[5px] absolute z-[200] text-[10px] flex justify-center items-center cursor-pointer"
-                      data-tooltip-id="tooltip"
-                      data-tooltip-content={t(
-                        'reconnect_suggested',
-                        'Reconnect suggested, click to see why.'
-                      )}
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        reconnectSuggested(integration)();
-                      }}
-                    >
-                      ↻
-                    </div>
-                  )}
-                  <div className="h-full w-[4px] -ms-[12px] rounded-s-[3px] opacity-0 group-hover/profile:opacity-100 transition-opacity">
-                    <SVGLine />
-                  </div>
                   <ImageWithFallback
                     fallbackSrc={`/icons/platforms/${integration.identifier}.png`}
                     src={integration.picture}
-                    className={clsx(
-                      'rounded-[8px]',
-                      isBrandMark(integration.identifier) &&
-                        (currentIntegration.id !== integration.id
-                          ? 'opacity-20 group-hover/profile:opacity-100'
-                          : integration.disabled && 'opacity-50')
-                    )}
-                    alt={integration.identifier}
+                    className="rounded-[10px]"
+                    alt=""
                     width={36}
                     height={36}
                   />
-                  {/* a brand mark stays above the reconnect overlay (z-[199]),
-                      the wrapper is isolated so it stays under the tooltips,
-                      it hangs a little off the corner to hide less of the
-                      picture, and in a faded row it only shows with the hover */}
+                  <span className="max-w-[180px] truncate text-[14px] font-[600]">
+                    {integration.name}
+                  </span>
                   <PlatformIcon
                     identifier={integration.identifier}
-                    size={18.41}
-                    inactive={integration.disabled}
-                    className="absolute bottom-[5px] -end-[5px]"
-                    iconClassName="z-10 rounded-[8px] border border-fifth"
-                    markClassName={clsx(
-                      'z-[201] -mb-[5px] -me-[3px] bg-newBgColorInner group-hover/profile:bg-boxHover',
-                      currentIntegration.id !== integration.id &&
-                        'hidden group-hover/profile:flex'
-                    )}
+                    size={20}
+                    iconClassName="rounded-[5px]"
                   />
-                </div>
-                <div
-                  className={clsx(
-                    'flex-1 whitespace-nowrap text-ellipsis overflow-hidden group-[.sidebar]:hidden mobile:hidden',
-                    currentIntegration.id !== integration.id &&
-                      isBrandMark(integration.identifier)
-                      ? 'opacity-20 group-hover/profile:opacity-100'
-                      : integration.disabled && 'opacity-50'
+                  {(integration.inBetweenSteps ||
+                    integration.refreshNeeded) && (
+                    <span className="text-[12px] font-[600] text-[#ff7a85]">
+                      {t('analytics_needs_reconnect', 'Reconnect needed')}
+                    </span>
                   )}
-                >
-                  {integration.name}
-                </div>
+                </button>
+                {suggested && (
+                  <button
+                    type="button"
+                    data-tooltip-id="tooltip"
+                    data-tooltip-content={t(
+                      'reconnect_suggested',
+                      'Reconnect suggested, click to see why.'
+                    )}
+                    aria-label={t(
+                      'reconnect_suggested',
+                      'Reconnect suggested, click to see why.'
+                    )}
+                    onClick={reconnectSuggested(integration)}
+                    className="me-[10px] w-[28px] h-[28px] rounded-[9px] bg-amber-600 text-white font-[700]"
+                  >
+                    ↻
+                  </button>
+                )}
               </div>
-            ))}
-          </div>
+            );
+          })}
         </div>
-      </div>
-      <div className="bg-newBgColorInner flex-1 min-w-0 flex-col flex p-[20px] mobile:p-[12px] gap-[12px]">
+      <div className="flex-1 min-w-0 flex-col flex gap-[12px]">
         {!!options.length && (
           <div className="flex-1 flex flex-col gap-[14px]">
             <div className="flex items-center justify-between gap-[12px] mobile:flex-col mobile:items-stretch">
@@ -299,11 +246,23 @@ export const PlatformAnalytics = () => {
                   {currentIntegration?.name}
                 </div>
                 <div className="text-[13px] text-textItemBlur">
-                  {dayjs().subtract(keys, 'day').format('MMM D')} -{' '}
-                  {dayjs().format('MMM D, YYYY')}
+                  {currentIntegration?.identifier === 'tiktok' ? (
+                    t('analytics_as_of_today', 'As of today')
+                  ) : (
+                    <>
+                      {dayjs().subtract(keys, 'day').format('D MMM')} -{' '}
+                      {dayjs().format('D MMM, YYYY')}
+                    </>
+                  )}
                 </div>
               </div>
-              <div className="flex p-[4px] border border-newTableBorder rounded-[8px] text-[14px] font-[500]">
+              {/* TikTok only gives today's totals, a period changes nothing */}
+              <div
+                className={clsx(
+                  'flex p-[4px] border border-newTableBorder rounded-[8px] text-[14px] font-[500]',
+                  currentIntegration?.identifier === 'tiktok' && 'hidden'
+                )}
+              >
                 {options.map((option) => (
                   <button
                     type="button"
@@ -329,6 +288,7 @@ export const PlatformAnalytics = () => {
           </div>
         )}
       </div>
-    </>
+      </div>
+    </div>
   );
 };

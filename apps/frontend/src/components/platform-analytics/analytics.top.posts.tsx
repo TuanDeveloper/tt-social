@@ -5,7 +5,11 @@ import dayjs from 'dayjs';
 import { useFetch } from '@gitroom/helpers/utils/custom.fetch';
 import { useT } from '@gitroom/react/translation/get.transation.service.client';
 import { useMediaDirectory } from '@gitroom/react/helpers/use.media.directory';
-import { formatMetric } from '@gitroom/frontend/components/platform-analytics/analytics.metric';
+import {
+  formatMetric,
+  useMetricLabel,
+  viewsFirst,
+} from '@gitroom/frontend/components/platform-analytics/analytics.metric';
 
 interface ChannelPost {
   id: string;
@@ -49,6 +53,7 @@ export const TopPosts: FC<{ integrationId: string; date: number }> = ({
   date,
 }) => {
   const t = useT();
+  const metricLabel = useMetricLabel();
   const mediaDirectory = useMediaDirectory();
   const { data, isLoading } = useChannelPosts(integrationId, date);
   const posts = useMemo(() => (Array.isArray(data) ? data : []), [data]);
@@ -61,10 +66,13 @@ export const TopPosts: FC<{ integrationId: string; date: number }> = ({
         count.set(metric.label, (count.get(metric.label) || 0) + 1);
       }
     }
-    return [...count.entries()]
-      .sort((a, b) => b[1] - a[1])
+    return viewsFirst(
+      [...count.entries()]
+        .sort((a, b) => b[1] - a[1])
+        .map(([label]) => ({ label }))
+    )
       .slice(0, 4)
-      .map(([label]) => label);
+      .map(({ label }) => label);
   }, [posts]);
 
   const [sortBy, setSortBy] = useState<string>();
@@ -78,7 +86,7 @@ export const TopPosts: FC<{ integrationId: string; date: number }> = ({
 
   if (isLoading) {
     return (
-      <div className="flex flex-col gap-[12px] p-[16px] bg-newTableHeader border border-newTableBorder rounded-[12px]">
+      <div className="flex flex-col gap-[12px] p-[16px] bg-newBgColorInner border border-newTableBorder rounded-[16px]">
         <div className="text-[15px] font-[600]">
           {t('analytics_top_posts', 'Top posts')}
         </div>
@@ -97,11 +105,11 @@ export const TopPosts: FC<{ integrationId: string; date: number }> = ({
   }
 
   return (
-    <div className="flex flex-col gap-[8px] p-[16px] bg-newTableHeader border border-newTableBorder rounded-[12px] min-w-0">
+    <div className="flex flex-col gap-[8px] p-[16px] bg-newBgColorInner border border-newTableBorder rounded-[16px] min-w-0">
       <div className="text-[15px] font-[600] pb-[4px]">
         {t('analytics_top_posts', 'Top posts')}
       </div>
-      <div className="flex items-center gap-[12px] px-[8px] text-[12px] font-[500] uppercase tracking-[0.04em] text-textItemBlur mobile:hidden">
+      <div className="flex items-center gap-[12px] px-[8px] text-[12px] font-[500] text-textItemBlur mobile:hidden">
         <div className="flex-1">{t('post', 'Post')}</div>
         <div className="w-[80px]">{t('published', 'Published')}</div>
         {columns.map((column) => (
@@ -110,11 +118,11 @@ export const TopPosts: FC<{ integrationId: string; date: number }> = ({
             key={column}
             onClick={() => setSortBy(column)}
             className={clsx(
-              'w-[110px] text-end uppercase truncate',
+              'w-[110px] text-end truncate',
               column === sortColumn && 'text-newTextColor'
             )}
           >
-            {column}
+            {metricLabel(column)}
             {column === sortColumn ? ' ↓' : ''}
           </button>
         ))}
@@ -157,7 +165,7 @@ export const TopPosts: FC<{ integrationId: string; date: number }> = ({
               {post.content || '-'}
             </div>
             <div className="w-[80px] shrink-0 text-[13px] text-textItemBlur mobile:w-auto">
-              {dayjs(post.publishDate).format('MMM D')}
+              {dayjs(post.publishDate).format('D MMM')}
             </div>
           </div>
           <div className="flex items-center gap-[12px] mobile:flex-wrap mobile:gap-x-[16px] mobile:ps-[52px]">
@@ -169,7 +177,7 @@ export const TopPosts: FC<{ integrationId: string; date: number }> = ({
                   className="w-[110px] text-end text-[14px] tabular-nums mobile:w-auto mobile:text-start"
                 >
                   <span className="hidden mobile:inline text-textItemBlur">
-                    {column}{' '}
+                    {metricLabel(column)}{' '}
                   </span>
                   {metric ? formatMetric(Number(metric.total) || 0, metric) : '-'}
                 </div>

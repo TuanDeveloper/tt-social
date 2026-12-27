@@ -3,7 +3,6 @@ import { getT } from '@gitroom/react/translation/get.translation.service.backend
 export const dynamic = 'force-dynamic';
 import { ReactNode } from 'react';
 import loadDynamic from 'next/dynamic';
-import { TestimonialComponent } from '@gitroom/frontend/components/auth/testimonial.component';
 import { AttributionComponent } from '@gitroom/frontend/components/auth/attribution.component';
 import { LogoTextComponent } from '@gitroom/frontend/components/ui/logo-text.component';
 import { MantineWrapper } from '@gitroom/react/helpers/mantine.wrapper';
@@ -19,24 +18,27 @@ export default async function AuthLayout({
   return (
     <MantineWrapper>
       <Toaster />
-      <div className="bg-[#0E0E0E] flex flex-1 p-[12px] gap-[12px] min-h-screen w-screen text-white">
-        {/*<style>{`html, body {overflow-x: hidden;}`}</style>*/}
+      {/* one card over the picture */}
+      <div className="relative isolate flex min-h-screen w-screen items-center justify-center p-[16px] text-white bg-[#080B1E]">
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 -z-[2] bg-[url(/auth/room.webp)] bg-cover bg-center"
+        />
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 -z-[1] bg-[#080B1E]/75"
+        />
         <ReturnUrlComponent />
         <AttributionComponent />
-        <div className="flex flex-col py-[40px] px-[20px] flex-1 lg:w-[600px] lg:flex-none rounded-[12px] text-white p-[12px] bg-[#1A1919]">
-          <div className="w-full max-w-[440px] mx-auto justify-center gap-[20px] h-full flex flex-col text-white">
-            <LogoTextComponent />
-            <div className="flex">{children}</div>
+        <div className="tt-sheet w-full max-w-[460px] flex flex-col gap-[22px] p-[32px] max-sm:p-[20px] rounded-[28px] border border-[#28336B] bg-[#10173A]/95">
+          <LogoTextComponent />
+          <div className="flex">{children}</div>
+          <div className="text-[13px] text-center text-[#B0BBE6]">
+            {t(
+              'auth_tagline',
+              'Write once, schedule and publish to all your channels.'
+            )}
           </div>
-        </div>
-        <div className="text-[36px] flex-1 pt-[88px] hidden lg:flex flex-col items-center">
-          <div className="text-center">
-            Over <span className="text-[42px] text-[#FC69FF]">20,000+</span>{' '}
-            Entrepreneurs use
-            <br />
-            Postiz To Grow Their Social Presence
-          </div>
-          <TestimonialComponent />
         </div>
       </div>
     </MantineWrapper>

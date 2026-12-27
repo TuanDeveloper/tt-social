@@ -26,6 +26,8 @@ import { Integration } from '@prisma/client';
 import { hasExtension } from '@gitroom/helpers/utils/has.extension';
 import { timer } from '@gitroom/helpers/utils/timer';
 import { createHmac, timingSafeEqual } from 'crypto';
+import * as fs from 'fs';
+import { basename } from 'path';
 import {
   AutomationAction,
   requestedScopes,
@@ -33,6 +35,9 @@ import {
 import { automationWebhooksEnabled } from '@gitroom/helpers/utils/automations.enabled';
 import { Rules } from '@gitroom/nestjs-libraries/chat/rules.description.decorator';
 import { DashboardFunction } from '@gitroom/nestjs-libraries/integrations/dashboard.function.decorator';
+
+// In Node since 19.8, but missing from the installed @types/node
+const openAsBlob = (fs as any).openAsBlob as (path: string) => Promise<Blob>;
 
 export const META_GRAPH_API_VERSION = 'v25.0';
 
@@ -590,6 +595,49 @@ export class FacebookProvider extends SocialAbstract implements SocialProvider {
     throw new Error('Page not found in your accounts');
   }
 
+  // Facebook downloads media from the url it is given, which it can not do for
+  // files on this machine (local storage on localhost). Those are opened here
+  // and sent as bytes; a public url returns undefined and is still passed as is.
+  // openAsBlob reads lazily, so a long video is never held in memory and the
+  // request can be retried.
+  private async localMediaFile(path: string) {
+    const local = this.ownUploadPath(path);
+    if (local.indexOf('http') === 0) {
+      return undefined;
+    }
+
+    const filePath = this.localMediaPath(local, this.identifier);
+    return { blob: await openAsBlob(filePath), name: basename(filePath) };
+  }
+
+  // The request of a Graph call that takes one media: JSON with the url, or a
+  // multipart form carrying the file itself.
+  private async mediaRequest(
+    path: string,
+    urlField: 'url' | 'file_url' | 'attachment_url',
+    fields: Record<string, string | boolean | undefined>
+  ): Promise<RequestInit> {
+    const file = await this.localMediaFile(path);
+    if (!file) {
+      return {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ [urlField]: path, ...fields }),
+      };
+    }
+
+    const form = new FormData();
+    for (const [key, value] of Object.entries(fields)) {
+      if (value !== undefined) {
+        form.append(key, String(value));
+      }
+    }
+    form.append('source', file.blob, file.name);
+    return { method: 'POST', body: form };
+  }
+
   // Single, read-only status check of a story video - the polling loop that
   // used to live inside post() is now driven by the post workflow.
   private async fbVideoStatus(videoId: string, accessToken: string) {
@@ -643,14 +691,18 @@ export class FacebookProvider extends SocialAbstract implements SocialProvider {
             )
           ).json();
 
+          const file = await this.localMediaFile(media.path);
           await this.fetch(
             upload_url,
             {
               method: 'POST',
               headers: {
                 Authorization: `OAuth ${accessToken}`,
-                file_url: media.path,
+                ...(file
+                  ? { offset: '0', file_size: String(file.blob.size) }
+                  : { file_url: media.path }),
               },
+              ...(file ? { body: file.blob } : {}),
             },
             'upload video story'
           );
@@ -660,16 +712,7 @@ export class FacebookProvider extends SocialAbstract implements SocialProvider {
           const { id: photoId } = await (
             await this.fetch(
               `https://graph.facebook.com/${META_GRAPH_API_VERSION}/${id}/photos?access_token=${accessToken}`,
-              {
-                method: 'POST',
-                headers: {
-                  'Content-Type': 'application/json',
-                },
-                body: JSON.stringify({
-                  url: media.path,
-                  published: false,
-                }),
-              },
+              await this.mediaRequest(media.path, 'url', { published: false }),
               'upload photo story'
             )
           ).json();
@@ -1036,20 +1079,13 @@ export class FacebookProvider extends SocialAbstract implements SocialProvider {
       } = await (
         await this.fetch(
           `https://graph.facebook.com/${META_GRAPH_API_VERSION}/${id}/videos?access_token=${accessToken}&fields=id,permalink_url`,
-          {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-            },
-            body: JSON.stringify({
-              file_url: firstPost?.media?.[0]?.path!,
-              description: firstPost.message,
-              ...(firstPost?.settings?.title
-                ? { title: firstPost.settings.title }
-                : {}),
-              published: true,
-            }),
-          },
+          await this.mediaRequest(firstPost?.media?.[0]?.path!, 'file_url', {
+            description: firstPost.message,
+            ...(firstPost?.settings?.title
+              ? { title: firstPost.settings.title }
+              : {}),
+            published: true,
+          }),
           'upload mp4'
         )
       ).json();
@@ -1080,16 +1116,9 @@ export class FacebookProvider extends SocialAbstract implements SocialProvider {
               const { id: photoId } = await (
                 await this.fetch(
                   `https://graph.facebook.com/${META_GRAPH_API_VERSION}/${id}/photos?access_token=${accessToken}`,
-                  {
-                    method: 'POST',
-                    headers: {
-                      'Content-Type': 'application/json',
-                    },
-                    body: JSON.stringify({
-                      url: media.path,
-                      published: false,
-                    }),
-                  },
+                  await this.mediaRequest(media.path, 'url', {
+                    published: false,
+                  }),
                   'upload images slides'
                 )
               ).json();
@@ -1215,18 +1244,17 @@ export class FacebookProvider extends SocialAbstract implements SocialProvider {
     const data = await (
       await this.fetch(
         `https://graph.facebook.com/${META_GRAPH_API_VERSION}/${replyToId}/comments?access_token=${accessToken}&fields=id,permalink_url`,
-        {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({
-            ...(commentPost.media?.length
-              ? { attachment_url: commentPost.media[0].path }
-              : {}),
-            message: commentPost.message,
-          }),
-        },
+        commentPost.media?.length
+          ? await this.mediaRequest(commentPost.media[0].path, 'attachment_url', {
+              message: commentPost.message,
+            })
+          : {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+              },
+              body: JSON.stringify({ message: commentPost.message }),
+            },
         'add comment'
       )
     ).json();
@@ -1303,10 +1331,41 @@ export class FacebookProvider extends SocialAbstract implements SocialProvider {
           d.name === 'page_total_media_view_unique' ? 'average' : 'sum',
         data: d?.values?.map((v: any) => ({
           total: sumValue(v.value),
-          date: dayjs(v.end_time).format('YYYY-MM-DD'),
+          // end_time is when the day is over, on the morning of the next one
+          date: dayjs(v.end_time).subtract(1, 'day').format('YYYY-MM-DD'),
         })),
       })) || []
     );
+  }
+
+  async channelVideos(id: string, accessToken: string) {
+    // reels are not always among the videos of the page, and the other way round
+    const lists = await Promise.all(
+      ['videos', 'video_reels'].map(async (edge) => {
+        const { data, error } = await (
+          await fetch(
+            `https://graph.facebook.com/${META_GRAPH_API_VERSION}/${id}/${edge}?fields=id,title,description,picture,permalink_url,created_time,views&limit=25&access_token=${accessToken}`
+          )
+        ).json();
+        if (error) {
+          throw new Error(error.message);
+        }
+        return (data || []) as any[];
+      })
+    );
+    const videos = new Map(lists.flat().map((video) => [video.id, video]));
+
+    return [...videos.values()].map((video) => ({
+      id: String(video.id),
+      title: video.title || video.description || '',
+      image: video.picture || '',
+      url: new URL(
+        video.permalink_url || `/${video.id}`,
+        'https://www.facebook.com'
+      ).toString(),
+      publishDate: dayjs(video.created_time).toISOString(),
+      views: Number(video.views) || 0,
+    }));
   }
 
   async postAnalytics(

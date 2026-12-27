@@ -84,7 +84,7 @@ const BarList: FC<{ breakdown: AnalyticsBreakdownItem }> = ({ breakdown }) => {
           className="relative flex items-center justify-between gap-[12px] h-[32px] px-[10px] text-[14px]"
         >
           <div
-            className="absolute inset-y-0 start-0 rounded-[6px] bg-[#612bd3]/15"
+            className="absolute inset-y-0 start-0 rounded-[6px] bg-[#2F6BFF]/15"
             style={{ width: `${Math.max((part.total / max) * 100, 2)}%` }}
           />
           <div className="relative truncate">{part.label}</div>
@@ -108,7 +108,7 @@ const BreakdownPanel: FC<{
   const parts = breakdown.values.filter((part) => Number(part.total) > 0);
 
   return (
-    <div className="flex flex-col gap-[16px] h-full p-[16px] bg-newTableHeader border border-newTableBorder rounded-[12px] min-w-0">
+    <div className="flex flex-col gap-[16px] h-full p-[16px] bg-newBgColorInner border border-newTableBorder rounded-[16px] min-w-0">
       <div className="flex items-center justify-between gap-[12px] flex-wrap">
         <div className="text-[15px] font-[600]">{label}</div>
         {items.length > 1 && (

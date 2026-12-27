@@ -98,6 +98,18 @@ export class MediaService {
     return this._mediaRepository.deleteMedia(org, id);
   }
 
+  // Files the server already removed, a new post needs them again
+  async hasPurged(org: string, media: { id?: string; path?: string }[]) {
+    const ids = media.map((p) => p?.id).filter(Boolean);
+    const names = media
+      .map((p) => p?.path?.split('?')[0].split('/').pop())
+      .filter(Boolean);
+    return (
+      !!(ids.length || names.length) &&
+      !!(await this._mediaRepository.countPurged(org, ids, names))
+    );
+  }
+
   getMediaByPath(org: string, path: string) {
     return this._mediaRepository.getMediaByPath(org, path);
   }

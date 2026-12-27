@@ -1,3 +1,4 @@
+import { MembersService } from '@gitroom/nestjs-libraries/database/prisma/members/members.service';
 import {
   Body,
   Controller,
@@ -47,7 +48,8 @@ export class UsersController {
     private _authService: AuthService,
     private _orgService: OrganizationService,
     private _userService: UsersService,
-    private _trackService: TrackService
+    private _trackService: TrackService,
+    private _membersService: MembersService
   ) {}
 
   @Get('/chatbase-token')
@@ -115,6 +117,7 @@ export class UsersController {
       // @ts-ignore
       isLifetime: !!organization?.subscription?.isLifetime,
       admin: !!user.isSuperAdmin,
+      owner: await this._membersService.isOwner(user.id),
       impersonate: !!impersonate,
       isTrailing: !process.env.STRIPE_PUBLISHABLE_KEY
         ? false

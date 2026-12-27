@@ -25,10 +25,11 @@ const resolver = classValidatorResolver(ApiKeyDto);
 export const useAddProvider = (update?: () => void, invite?: boolean) => {
   const modal = useModals();
   const fetch = useFetch();
+  const t = useT();
   return useCallback(async () => {
     const data = await (await fetch('/integrations')).json();
     modal.openModal({
-      title: 'Add Channel',
+      title: t('add_channel_title', 'Add a channel'),
       withCloseButton: true,
       children: (
         <AddProviderComponent invite={!!invite} update={update} {...data} />
@@ -549,7 +550,10 @@ export const AddProviderComponent: FC<{
           }
           const { url } = await response.json();
           modal.openModal({
-            title: `Add ${capitalize(identifier)}`,
+            title: t('add_named_channel', 'Add {{name}}', {
+              name: capitalize(identifier),
+              interpolation: { escapeValue: false },
+            }),
             withCloseButton: true,
             ...(isMobile ? { removeLayout: true, fullScreen: true } : {}),
             classNames: {
@@ -711,7 +715,7 @@ export const AddProviderComponent: FC<{
             isMobile && 'gap-[20px] flex flex-col',
             !isMobile &&
               'grid grid-cols-5 gap-[10px] justify-items-center justify-center mobile:!grid-cols-3',
-            isMobile ? {} : onboarding ? 'grid-cols-9' : 'grid-cols-5'
+            isMobile ? {} : 'grid-cols-5'
           )}
         >
           {social

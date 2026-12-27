@@ -101,6 +101,8 @@ model User {
   lastReadNotifications DateTime             @default(now())
   inviteId              String?
   activated             Boolean              @default(true)
+  // approved, pending, rejected or blocked, decided by the owner of the server
+  access                String               @default("approved")
   account               String?
   connectedAccount      Boolean              @default(false)
   lastOnline            DateTime             @default(now())
@@ -138,6 +140,13 @@ model User {
   @@index([lastOnline])
   @@index([pictureId])
   @@index([deletedAt])
+}
+
+// Choices of the owner of the server that hold for everyone
+model AppSetting {
+  key       String   @id
+  value     String
+  updatedAt DateTime @updatedAt
 }
 
 model UsedCodes {

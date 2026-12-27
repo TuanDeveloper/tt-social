@@ -178,15 +178,10 @@ export const CalendarWeekProvider: FC<{
   const [internalData, setInternalData] = useState([] as any[]);
   const [trendings] = useState<string[]>([]);
   const searchParams = useSearchParams();
-  // A 7-column week doesn't fit a phone, so default small screens (tailwind `mobile`) to the day view
-  const [displaySaved, setDisplaySaved] = useCookie(
-    'calendar-display',
-    typeof window !== 'undefined' &&
-      window.matchMedia('(max-width: 1025px)').matches
-      ? 'day'
-      : 'week'
-  );
-  const display = searchParams.get('display') || displaySaved;
+  const [displaySaved, setDisplaySaved] = useCookie('calendar-display', 'week');
+  // the day view is gone, old links and cookies can still ask for it
+  const wanted = searchParams.get('display') || displaySaved;
+  const display = wanted === 'day' ? 'week' : wanted;
 
   // List view state
   const [listPage, setListPage] = useState(0);
@@ -202,7 +197,9 @@ export const CalendarWeekProvider: FC<{
   const initCustomer = searchParams.get('customer');
 
   const initialRange =
-    initStartDate && initEndDate
+    initStartDate && wanted === 'day'
+      ? getDateRange('week', initStartDate)
+      : initStartDate && initEndDate
       ? { startDate: initStartDate, endDate: initEndDate }
       : getDateRange(display);
 
@@ -241,6 +238,7 @@ export const CalendarWeekProvider: FC<{
       customer: filters?.customer?.toString() || '',
       startDate: newDayjs(filters.startDate).startOf('day').utc().format(),
       endDate: newDayjs(filters.endDate).endOf('day').utc().format(),
+      includeAttachments: 'true',
     }).toString();
 
     const data = await (await fetch(`/posts?${modifiedParams}`)).json();

@@ -2,13 +2,11 @@ import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 import { getCookieUrlFromDomain } from '@gitroom/helpers/subdomain/subdomain.management';
 import { internalFetch } from '@gitroom/helpers/utils/internal.fetch';
-import acceptLanguage from 'accept-language';
 import {
+  appLanguage,
   cookieName,
   headerName,
-  languages,
 } from '@gitroom/react/translation/i18n.config';
-acceptLanguage.languages(languages);
 
 // This function can be marked `async` if using `await` inside
 export async function proxy(request: NextRequest) {
@@ -16,17 +14,9 @@ export async function proxy(request: NextRequest) {
   // the mobile app's ?loggedAuth= only signs in its /provider/ pages, which
   // are let through below
   const authCookie = request.cookies.get('auth') || request.headers.get('auth');
-  const lng = request.cookies.has(cookieName)
-    ? acceptLanguage.get(request.cookies.get(cookieName).value)
-    : acceptLanguage.get(
-        request.headers.get('Accept-Language') ||
-          request.headers.get('accept-language')
-      );
 
   const requestHeaders = new Headers(request.headers);
-  if (lng) {
-    requestHeaders.set(headerName, lng);
-  }
+  requestHeaders.set(headerName, appLanguage);
 
   const topResponse = NextResponse.next({
     request: {
@@ -34,9 +24,7 @@ export async function proxy(request: NextRequest) {
     },
   });
 
-  if (lng) {
-    topResponse.headers.set(cookieName, lng);
-  }
+  topResponse.headers.set(cookieName, appLanguage);
 
   if (nextUrl.pathname.startsWith('/modal/') && !authCookie) {
     return NextResponse.redirect(new URL(`/auth/login-required`, nextUrl.href));
@@ -88,13 +76,6 @@ export async function proxy(request: NextRequest) {
       domain: getCookieUrlFromDomain(process.env.FRONTEND_URL!),
     });
     return response;
-  }
-
-  if (
-    nextUrl.pathname.startsWith('/auth/register') &&
-    process.env.DISABLE_REGISTRATION === 'true'
-  ) {
-    return NextResponse.redirect(new URL('/auth/login', nextUrl.href));
   }
 
   const org = nextUrl.searchParams.get('org');
@@ -174,7 +155,7 @@ export async function proxy(request: NextRequest) {
     if (nextUrl.pathname === '/') {
       return NextResponse.redirect(
         new URL(
-          !!process.env.IS_GENERAL ? '/launches' : `/analytics`,
+          !!process.env.IS_GENERAL ? '/overview' : `/analytics`,
           nextUrl.href
         )
       );

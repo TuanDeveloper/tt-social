@@ -53,15 +53,15 @@ const AutoLinkPreviewComponent = () => {
 
   if (isLoading) {
     return (
-      <div className="my-[16px] mt-[16px] bg-sixth border-fifth border rounded-[4px] p-[24px]">
+      <div className="tt-panel p-[22px] mobile:p-[16px]">
         <div className="animate-pulse">{t('loading', 'Loading...')}</div>
       </div>
     );
   }
 
   return (
-    <div className="my-[16px] mt-[16px] bg-sixth border-fifth border rounded-[4px] p-[24px] flex flex-col gap-[24px]">
-      <div className="mt-[4px]">
+    <div className="tt-panel p-[22px] mobile:p-[16px] flex flex-col gap-[24px]">
+      <div className="text-[16px] font-[700]">
         {t('link_preview_cards', 'Link Preview Cards')}
       </div>
       <div className="flex items-center justify-between gap-[24px]">

@@ -41,7 +41,7 @@ const SaveSetModal: FC<{
           value={name}
           disableForm={true}
           onChange={(e) => setName(e.target.value)}
-          placeholder="Enter a name for this set"
+          placeholder={t('set_name_placeholder', 'Enter a name for this set')}
           autoFocus
         />
       </div>
@@ -111,7 +111,7 @@ export const Sets: FC = () => {
             {...(params?.id ? { set: JSON.parse(params.content) } : {})}
             addEditSets={(data) => {
               modal.openModal({
-                title: 'Save as Set',
+                title: t('save_set', 'Save Set'),
                 children: (
                   <SaveSetModal
                     initialValue={params?.name || ''}
@@ -152,7 +152,12 @@ export const Sets: FC = () => {
 
   const deleteSet = useCallback(
     (data: any) => async () => {
-      if (await deleteDialog(`Are you sure you want to delete ${data.name}?`)) {
+      if (await deleteDialog(
+          t('delete_named', 'Delete {{name}}?', {
+            name: data.name,
+            interpolation: { escapeValue: false },
+          })
+        )) {
         await fetch(`/sets/${data.id}`, {
           method: 'DELETE',
         });
@@ -167,11 +172,14 @@ export const Sets: FC = () => {
 
   return (
     <div className="flex flex-col">
-      <h3 className="text-[20px]">Sets ({data?.length || 0})</h3>
-      <div className="text-customColor18 mt-[4px]">
-        Manage your content sets for easy reuse across posts.
+      <h3 className="text-[30px] leading-[38px] font-[700]">{t('sets', 'Sets')} ({data?.length || 0})</h3>
+      <div className="text-[14px] text-textItemBlur mt-[4px] mb-[18px]">
+        {t(
+          'settings_sets_note',
+          'Channels and content saved to use again'
+        )}
       </div>
-      <div className="my-[16px] mt-[16px] bg-sixth border-fifth items-center border rounded-[4px] p-[24px] flex gap-[24px]">
+      <div className="tt-panel p-[22px] mobile:p-[16px] flex gap-[24px]">
         <div className="flex flex-col w-full">
           {!!data?.length && (
             <div className="grid grid-cols-[2fr,1fr,1fr] w-full gap-y-[10px]">
@@ -183,12 +191,12 @@ export const Sets: FC = () => {
                   <div className="flex flex-col justify-center">{p.name}</div>
                   <div className="flex flex-col justify-center">
                     <div>
-                      <Button onClick={addSet(p)}>{t('edit', 'Edit')}</Button>
+                      <Button secondary={true} onClick={addSet(p)}>{t('edit', 'Edit')}</Button>
                     </div>
                   </div>
                   <div className="flex flex-col justify-center">
                     <div>
-                      <Button onClick={deleteSet(p)}>
+                      <Button className="tt-danger" onClick={deleteSet(p)}>
                         {t('delete', 'Delete')}
                       </Button>
                     </div>
@@ -202,7 +210,7 @@ export const Sets: FC = () => {
               onClick={addSet()}
               className={clsx((data?.length || 0) > 0 && 'my-[16px]')}
             >
-              Add a set
+              {t('add_a_set', 'Add a set')}
             </Button>
           </div>
         </div>

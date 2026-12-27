@@ -1,3 +1,4 @@
+import { MembersService } from '@gitroom/nestjs-libraries/database/prisma/members/members.service';
 import { HttpException, Injectable } from '@nestjs/common';
 import { Provider, User } from '@prisma/client';
 import { CreateOrgUserDto } from '@gitroom/nestjs-libraries/dtos/auth/create.org.user.dto';
@@ -28,7 +29,8 @@ export class AuthService {
     private _providerManager: AuthProviderManager,
     private _attributionService: AttributionService,
     private _trackService: TrackService,
-    private _paymentService: PaymentService
+    private _paymentService: PaymentService,
+    private _membersService: MembersService
   ) {}
 
   // both packages ship their list and match subdomains of a listed domain
@@ -37,15 +39,18 @@ export class AuthService {
     return isDisposableEmailDomain(domain) || !!isFakeDomain(domain);
   }
 
-  async canRegister(provider: string) {
-    if (
-      process.env.DISABLE_REGISTRATION !== 'true' ||
-      provider === Provider.GENERIC
-    ) {
-      return true;
-    }
+  newMemberAccess() {
+    return this._membersService.newMemberAccess();
+  }
 
-    return (await this._organizationService.getCount()) === 0;
+  // the web app shows its own text for these two
+  private checkAccess(user: User) {
+    if (user.access === 'pending') {
+      throw new Error('Account waiting for approval');
+    }
+    if (user.access !== 'approved') {
+      throw new Error('Account is blocked');
+    }
   }
 
   async routeAuth(
@@ -75,14 +80,16 @@ export class AuthService {
           throw new Error('Email already exists');
         }
 
-        if (!(await this.canRegister(provider))) {
+        const access = await this.newMemberAccess();
+        if (!access) {
           throw new Error('Registration is disabled');
         }
 
         const create = await this._organizationService.createOrgAndUser(
           body,
           ip,
-          userAgent
+          userAgent,
+          access
         );
 
         this._attributionService
@@ -101,7 +108,11 @@ export class AuthService {
               )
             : false;
 
-        const obj = { addedOrg, jwt: await this.jwt(create.users[0].user) };
+        const obj = {
+          addedOrg,
+          pending: access === 'pending',
+          jwt: await this.jwt(create.users[0].user),
+        };
         await this._emailService.sendEmailSync(
           body.email,
           'Activate your account',
@@ -113,6 +124,8 @@ export class AuthService {
       if (!user || !AuthChecker.comparePassword(body.password, user.password)) {
         throw new Error('Invalid user name or password');
       }
+
+      this.checkAccess(user);
 
       // Existing user logging in with a valid team invite: join the inviting
       // org. Done BEFORE the activation gate on purpose, so a not-yet-activated
@@ -135,7 +148,7 @@ export class AuthService {
         throw new Error('User is not activated');
       }
 
-      return { addedOrg, jwt: await this.jwt(user) };
+      return { addedOrg, pending: false, jwt: await this.jwt(user) };
     }
 
     const user = await this.loginOrRegisterProvider(
@@ -155,7 +168,11 @@ export class AuthService {
             addToOrg.role
           )
         : false;
-    return { addedOrg, jwt: await this.jwt(user) };
+    return {
+      addedOrg,
+      pending: user.access === 'pending',
+      jwt: await this.jwt(user),
+    };
   }
 
   public getOrgFromCookie(cookie?: string) {
@@ -209,6 +226,7 @@ export class AuthService {
       provider
     );
     if (user) {
+      this.checkAccess(user);
       return user;
     }
 
@@ -219,7 +237,8 @@ export class AuthService {
       throw new Error('This email domain is not allowed');
     }
 
-    if (!(await this.canRegister(provider))) {
+    const access = await this.newMemberAccess();
+    if (!access) {
       throw new Error('Registration is disabled');
     }
 
@@ -233,7 +252,8 @@ export class AuthService {
         datafast_visitor_id: body.datafast_visitor_id,
       },
       ip,
-      userAgent
+      userAgent,
+      access
     );
 
     this._track('register', providerUser.email, body.datafast_visitor_id).catch(
@@ -574,6 +594,9 @@ export class AuthService {
       provider as Provider
     );
     if (checkExists) {
+      if (checkExists.access !== 'approved') {
+        return { access: checkExists.access };
+      }
       // Existing user signing in via OAuth while holding a valid team invite.
       // This path bypasses routeAuth, so join the inviting org here too (OAuth
       // accounts are always activated, so there is no activation gate to clear).

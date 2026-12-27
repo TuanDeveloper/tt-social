@@ -1,0 +1,17 @@
+[Unit]
+Description=TT Social backend
+After=network-online.target docker.service
+Wants=network-online.target
+
+[Service]
+User=tt
+WorkingDirectory=/srv/tt-social/current/apps/backend
+Environment=NODE_ENV=production
+ExecStart=/srv/tt-social/current/node_modules/.bin/dotenv -e /srv/tt-social/env -- node --experimental-require-module ./dist/apps/backend/src/main.js
+Restart=always
+RestartSec=5
+KillMode=mixed
+TimeoutStopSec=30
+
+[Install]
+WantedBy=multi-user.target

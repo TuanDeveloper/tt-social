@@ -8,6 +8,7 @@ import { useT } from '@gitroom/react/translation/get.transation.service.client';
 import {
   AnalyticsMetric,
   formatMetric,
+  useMetricLabel,
 } from '@gitroom/frontend/components/platform-analytics/analytics.metric';
 
 // The one large chart of the analytics page: the selected metric day by day,
@@ -17,6 +18,7 @@ export const AnalyticsChart: FC<{
   className?: string;
 }> = ({ metric, className }) => {
   const t = useT();
+  const label = useMetricLabel()(metric.label);
   const [mode] = useCookie('mode', 'dark');
   const ref = useRef<HTMLCanvasElement>(null);
 
@@ -61,9 +63,9 @@ export const AnalyticsChart: FC<{
         labels: points.map((point) => point.date),
         datasets: [
           {
-            label: metric.label,
+            label,
             data: points.map((point) => point.value),
-            borderColor: '#612bd3',
+            borderColor: '#2F6BFF',
             borderWidth: 2,
             // the fill fades over the chart area, known once the chart is laid out
             backgroundColor(context) {
@@ -77,15 +79,15 @@ export const AnalyticsChart: FC<{
                 0,
                 chartArea.bottom
               );
-              gradient.addColorStop(0, 'rgba(97, 43, 211, 0.15)');
-              gradient.addColorStop(1, 'rgba(97, 43, 211, 0)');
+              gradient.addColorStop(0, 'rgba(47, 107, 255, 0.18)');
+              gradient.addColorStop(1, 'rgba(47, 107, 255, 0)');
               return gradient;
             },
             fill: true,
             tension: 0.3,
             pointRadius: 0,
             pointHoverRadius: 4,
-            pointHoverBackgroundColor: '#612bd3',
+            pointHoverBackgroundColor: '#2F6BFF',
             pointHoverBorderColor: dark ? '#1e1d1d' : '#ffffff',
             pointHoverBorderWidth: 2,
           },
@@ -118,7 +120,7 @@ export const AnalyticsChart: FC<{
               maxTicksLimit: 7,
               maxRotation: 0,
               callback(value) {
-                return dayjs(points[Number(value)]?.date).format('MMM D');
+                return dayjs(points[Number(value)]?.date).format('D MMM');
               },
             },
           },
@@ -149,7 +151,7 @@ export const AnalyticsChart: FC<{
             callbacks: {
               title(items) {
                 return dayjs(points[items[0]?.dataIndex]?.date).format(
-                  'ddd, MMM D, YYYY'
+                  'ddd, D MMM YYYY'
                 );
               },
               label(item) {
@@ -166,17 +168,17 @@ export const AnalyticsChart: FC<{
     });
 
     return () => chart.destroy();
-  }, [points, average, metric, mode]);
+  }, [points, average, metric, mode, label]);
 
   return (
     <div className="flex flex-col gap-[12px]">
       <div className="flex items-center justify-between gap-[12px] text-[13px]">
-        <div className="font-[600] text-[15px]">{metric.label}</div>
+        <div className="font-[600] text-[15px]">{label}</div>
         {peak && (
           <div className="text-textItemBlur">
             {t('analytics_peak', 'Peak {{value}} on {{date}}', {
               value: formatMetric(peak.value, metric),
-              date: dayjs(peak.date).format('MMM D'),
+              date: dayjs(peak.date).format('D MMM'),
             })}
           </div>
         )}

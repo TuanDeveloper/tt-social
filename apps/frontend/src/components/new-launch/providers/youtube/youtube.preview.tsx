@@ -78,7 +78,7 @@ export const YoutubePreview: FC<{
           {title}
         </div>
       )}
-      <div className="flex items-center">
+      <div className="flex flex-wrap gap-[10px] items-center">
         <div className="flex flex-1 gap-[17px] items-center">
           <div>
             <img

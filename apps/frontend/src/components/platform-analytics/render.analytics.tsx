@@ -10,6 +10,8 @@ import {
   formatMetric,
   isSeries,
   metricTotal,
+  useMetricLabel,
+  viewsFirst,
 } from '@gitroom/frontend/components/platform-analytics/analytics.metric';
 import { AnalyticsChart } from '@gitroom/frontend/components/platform-analytics/analytics.chart';
 import { BreakdownPanels } from '@gitroom/frontend/components/platform-analytics/analytics.breakdowns';
@@ -21,14 +23,14 @@ const MAX_MOBILE_TILES = 4;
 
 const Skeleton: FC = () => (
   <div className="flex flex-col gap-[16px]">
-    <div className="grid grid-cols-4 mobile:grid-cols-2 gap-[1px] rounded-[12px] overflow-hidden border border-newTableBorder bg-newTableBorder">
+    <div className="grid grid-cols-4 mobile:grid-cols-2 gap-[1px] rounded-[16px] overflow-hidden border border-newTableBorder bg-newTableBorder">
       {[0, 1, 2, 3].map((tile) => (
-        <div key={tile} className="h-[104px] bg-newTableHeader">
+        <div key={tile} className="h-[104px] bg-newBgColorInner">
           <div className="m-[16px] h-[60px] rounded-[8px] bg-newBgLineColor animate-pulse" />
         </div>
       ))}
     </div>
-    <div className="h-[372px] mobile:h-[272px] rounded-[12px] border border-newTableBorder bg-newTableHeader p-[16px]">
+    <div className="h-[372px] mobile:h-[272px] rounded-[16px] border border-newTableBorder bg-newBgColorInner p-[16px]">
       <div className="h-full rounded-[8px] bg-newBgLineColor animate-pulse" />
     </div>
   </div>
@@ -38,8 +40,8 @@ const EmptyState: FC<{ onRefresh: () => void }> = ({ onRefresh }) => {
   const t = useT();
 
   return (
-    <div className="flex flex-col items-center justify-center py-[48px] px-[24px] bg-newTableHeader border border-newTableBorder rounded-[12px]">
-      <div className="w-[48px] h-[48px] mb-[16px] rounded-full bg-[#612bd3]/10 flex items-center justify-center">
+    <div className="flex flex-col items-center justify-center py-[48px] px-[24px] bg-newBgColorInner border border-newTableBorder rounded-[16px]">
+      <div className="w-[48px] h-[48px] mb-[16px] rounded-full bg-[#2F6BFF]/10 flex items-center justify-center">
         <svg
           width="24"
           height="24"
@@ -47,7 +49,7 @@ const EmptyState: FC<{ onRefresh: () => void }> = ({ onRefresh }) => {
           fill="none"
           stroke="currentColor"
           strokeWidth="2"
-          className="text-[#612bd3]"
+          className="text-[#2F6BFF]"
         >
           <path d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
           <path d="M12 8v4l2 2" />
@@ -61,7 +63,7 @@ const EmptyState: FC<{ onRefresh: () => void }> = ({ onRefresh }) => {
       </p>
       <button
         onClick={onRefresh}
-        className="inline-flex items-center gap-[6px] px-[16px] py-[8px] text-[14px] font-medium text-white bg-[#612bd3] hover:bg-[#5023b8] rounded-[8px] transition-colors"
+        className="inline-flex items-center gap-[6px] px-[16px] py-[8px] text-[14px] font-medium text-white bg-btnPrimary hover:bg-btnPrimaryHover rounded-[8px] transition-colors"
       >
         <svg
           width="16"
@@ -87,6 +89,7 @@ export const RenderAnalytics: FC<{
   const { integration, date } = props;
   const fetch = useFetch();
   const t = useT();
+  const metricLabel = useMetricLabel();
 
   const load = useCallback(async () => {
     return (await fetch(`/analytics/${integration.id}?date=${date}`)).json();
@@ -127,7 +130,7 @@ export const RenderAnalytics: FC<{
   );
 
   const metrics: AnalyticsMetric[] = useMemo(
-    () => (Array.isArray(data) ? data : []),
+    () => viewsFirst(Array.isArray(data) ? data : []),
     [data]
   );
 
@@ -158,9 +161,17 @@ export const RenderAnalytics: FC<{
 
   return (
     <div className="flex flex-col gap-[16px] min-w-0">
+      {(integration as any)?.identifier === 'tiktok' && !!metrics.length && (
+        <div className="text-[13px] text-textItemBlur">
+          {t(
+            'analytics_snapshot',
+            'These are the totals as of today, this platform gives no history. Views, likes, comments and shares add up the latest 20 videos at most.'
+          )}
+        </div>
+      )}
       <div
         className={clsx(
-          'grid gap-[1px] rounded-[12px] overflow-hidden border border-newTableBorder bg-newTableBorder mobile:grid-cols-2',
+          'grid gap-[1px] rounded-[16px] overflow-hidden border border-newTableBorder bg-newTableBorder mobile:grid-cols-2',
           [
             '',
             'grid-cols-1',
@@ -191,7 +202,7 @@ export const RenderAnalytics: FC<{
       </div>
 
       {chartMetric && (
-        <div className="p-[16px] bg-newTableHeader border border-newTableBorder rounded-[12px]">
+        <div className="p-[16px] bg-newBgColorInner border border-newTableBorder rounded-[16px]">
           <AnalyticsChart metric={chartMetric} />
         </div>
       )}
@@ -201,7 +212,7 @@ export const RenderAnalytics: FC<{
       {!!rest.length && (
         <div
           className={clsx(
-            'flex flex-col gap-[12px] p-[16px] bg-newTableHeader border border-newTableBorder rounded-[12px]',
+            'flex flex-col gap-[12px] p-[16px] bg-newBgColorInner border border-newTableBorder rounded-[16px]',
             ordered.length <= MAX_TILES && 'hidden mobile:flex'
           )}
         >
@@ -216,7 +227,7 @@ export const RenderAnalytics: FC<{
               const content = (
                 <>
                   <span className="truncate text-textItemBlur">
-                    {metric.label}
+                    {metricLabel(metric.label)}
                   </span>
                   <span
                     className="tabular-nums font-[500]"

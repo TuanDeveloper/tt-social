@@ -15,6 +15,7 @@ import { AppleProvider } from '@gitroom/frontend/components/auth/providers/apple
 import { useVariables } from '@gitroom/react/helpers/variable.context';
 import { FarcasterProvider } from '@gitroom/frontend/components/auth/providers/farcaster.provider';
 import WalletProvider from '@gitroom/frontend/components/auth/providers/wallet.provider';
+import { AccessNotice } from '@gitroom/frontend/components/auth/access.notice';
 import { useT } from '@gitroom/react/translation/get.transation.service.client';
 type Inputs = {
   email: string;
@@ -26,6 +27,7 @@ export function Login() {
   const t = useT();
   const [loading, setLoading] = useState(false);
   const [notActivated, setNotActivated] = useState(false);
+  const [access, setAccess] = useState('');
   const {
     isGeneral,
     neynarClientId,
@@ -58,24 +60,34 @@ export function Login() {
       const errorMessage = await login.text();
       if (errorMessage === 'User is not activated') {
         setNotActivated(true);
+      } else if (errorMessage === 'Account waiting for approval') {
+        setAccess('pending');
+      } else if (errorMessage === 'Account is blocked') {
+        setAccess('blocked');
       } else {
         form.setError('email', {
-          message: errorMessage,
+          message:
+            errorMessage === 'Invalid user name or password'
+              ? t('sign_in_wrong', 'Wrong email or password')
+              : errorMessage,
         });
       }
       setLoading(false);
     }
   };
+  if (access) {
+    return <AccessNotice access={access} />;
+  }
   return (
     <FormProvider {...form}>
       <form className="flex-1 flex" onSubmit={form.handleSubmit(onSubmit)}>
         <div className="flex flex-col flex-1">
           <div>
-            <h1 className="text-[40px] font-[500] -tracking-[0.8px] text-start cursor-pointer">
+            <h1 className="text-[30px] font-[700] text-start">
               {t('sign_in', 'Sign In')}
             </h1>
           </div>
-          <div className="text-[14px] mt-[32px] mb-[12px]">
+          <div className="text-[14px] mt-[18px] mb-[12px]">
             {t('continue_with', 'Continue With')}
           </div>
           <div className="flex flex-col">

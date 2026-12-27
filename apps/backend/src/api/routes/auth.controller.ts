@@ -43,8 +43,11 @@ export class AuthController {
 
   @Get('/can-register')
   async canRegister() {
+    const access = await this._authService.newMemberAccess();
     return {
-      register: await this._authService.canRegister(Provider.LOCAL as string),
+      register: !!access,
+      // a new account waits until the owner lets it in
+      approval: access === 'pending',
     };
   }
 
@@ -76,7 +79,7 @@ export class AuthController {
         : undefined;
       const track = pixel ? { track: pixel.uniqueId } : {};
 
-      const { jwt, addedOrg } = await this._authService.routeAuth(
+      const { jwt, addedOrg, pending } = await this._authService.routeAuth(
         body.provider,
         body,
         ip,
@@ -84,6 +87,12 @@ export class AuthController {
         getOrgFromCookie,
         pixel
       );
+
+      // signed up, not signed in
+      if (pending) {
+        response.status(200).json({ pending: true, ...track });
+        return;
+      }
 
       const activationRequired =
         body.provider === 'LOCAL' && this._emailService.hasProvider();
@@ -384,7 +393,7 @@ export class AuthController {
       req?.cookies?.org
     );
 
-    const { jwt, token, addedOrg } = await this._authService.checkExists(
+    const { jwt, token, addedOrg, access } = await this._authService.checkExists(
       provider,
       code,
       redirect_uri,
@@ -395,6 +404,10 @@ export class AuthController {
 
     if (token) {
       return response.json({ token });
+    }
+
+    if (access) {
+      return response.json({ access });
     }
 
     response.cookie('auth', jwt, {

@@ -91,10 +91,10 @@ export const Plugs = () => {
   return (
     <div className="flex flex-col gap-[20px]">
       <div className="flex flex-col">
-        <h3 className="text-[20px]">{t('plugs', 'Plugs')}</h3>
+        <h3 className="text-[30px] leading-[38px] font-[700]">{t('plugs', 'Plugs')}</h3>
       </div>
       {!sortedIntegrations.length ? (
-        <div className="bg-sixth border-fifth border rounded-[4px] p-[24px] flex flex-col gap-[16px] items-start">
+        <div className="tt-panel p-[22px] mobile:p-[16px] flex flex-col gap-[16px] items-start">
           <div className="text-customColor18">
             {t(
               'there_are_not_plugs_matching_your_channels',

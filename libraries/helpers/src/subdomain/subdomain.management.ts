@@ -1,6 +1,7 @@
 import { parse } from 'tldts';
 
 export function getCookieUrlFromDomain(domain: string) {
-  const url = parse(domain);
-  return url.domain! ? '.' + url.domain! : url.hostname!;
+  // the app and its API share one address, so the session stays on it: the
+  // other sites of the same domain never get it
+  return parse(domain).hostname!;
 }

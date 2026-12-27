@@ -110,12 +110,14 @@ export const ThirdPartyComponent = () => {
   return (
     <div className="flex flex-col gap-[20px]">
       <div className="flex flex-col">
-        <h3 className="text-[20px]">{t('integrations', 'Integrations')}</h3>
+        <h3 className="text-[30px] leading-[38px] font-[700]">{t('integrations', 'Integrations')}</h3>
       </div>
       {!isLoading && (
-        <div className="bg-sixth border-fifth border rounded-[4px] p-[24px]">
+        <div className="tt-panel p-[22px] mobile:p-[16px]">
           {!data?.length ? (
-            <div className="text-customColor18">No Integrations Yet</div>
+            <div className="text-textItemBlur">
+              {t('no_integrations_yet', 'Nothing connected yet')}
+            </div>
           ) : (
             <div className="flex flex-col gap-[16px]">
               {data?.map((p: any) => (

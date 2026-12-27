@@ -738,6 +738,7 @@ export class TiktokProvider extends SocialAbstract implements SocialProvider {
   // read stream for local files. `release` drops the source when the upload
   // ends without reading it to the end, so its connection is not held open.
   private async tiktokChunkStream(path: string, start: number, end: number) {
+    path = this.ownUploadPath(path);
     if (path.indexOf('http') === 0) {
       const controller = new AbortController();
       // identity encoding so the store keeps content-length and can answer
@@ -1036,6 +1037,36 @@ export class TiktokProvider extends SocialAbstract implements SocialProvider {
 
   analyticsDays() {
     return [7, 30];
+  }
+
+  async channelVideos(id: string, accessToken: string) {
+    const { data, error } = await (
+      await fetch(
+        'https://open.tiktokapis.com/v2/video/list/?fields=id,title,video_description,cover_image_url,share_url,create_time,view_count,like_count,comment_count',
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${accessToken}`,
+          },
+          body: JSON.stringify({ max_count: 20 }),
+        }
+      )
+    ).json();
+    if (error?.code && error.code !== 'ok') {
+      throw new Error(error.message || error.code);
+    }
+
+    return (data?.videos || []).map((video: any) => ({
+      id: String(video.id),
+      title: video.title || video.video_description || '',
+      image: video.cover_image_url || '',
+      url: video.share_url || '',
+      publishDate: dayjs.unix(video.create_time).toISOString(),
+      views: video.view_count || 0,
+      likes: video.like_count || 0,
+      comments: video.comment_count || 0,
+    }));
   }
 
   async analytics(

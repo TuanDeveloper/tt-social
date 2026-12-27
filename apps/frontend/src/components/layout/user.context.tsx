@@ -17,6 +17,8 @@ export const UserContext = createContext<
       totalChannels: number;
       isLifetime?: boolean;
       impersonate: boolean;
+      // of the server: decides who has an account
+      owner?: boolean;
       allowTrial: boolean;
       isTrailing: boolean;
       streakSince: string | null;

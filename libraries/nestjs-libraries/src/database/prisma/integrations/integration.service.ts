@@ -9,6 +9,7 @@ import { IntegrationRepository } from '@gitroom/nestjs-libraries/database/prisma
 import { IntegrationManager } from '@gitroom/nestjs-libraries/integrations/integration.manager';
 import {
   AnalyticsData,
+  ChannelVideo,
   SocialProvider,
 } from '@gitroom/nestjs-libraries/integrations/social/social.integrations.interface';
 import { Integration, Organization } from '@prisma/client';
@@ -1046,6 +1047,126 @@ export class IntegrationService {
     }
 
     return [];
+  }
+
+  // Reads something of a channel with a token that still works, kept for a while
+  private async readChannel<T>(
+    org: string,
+    id: string,
+    name: string,
+    read: (
+      provider: SocialProvider,
+      channel: { internalId: string; token: string }
+    ) => Promise<T> | undefined,
+    forceRefresh = false
+  ): Promise<T | undefined> {
+    const integration = await this.getIntegrationById(org, id);
+    if (
+      !integration ||
+      integration.type !== 'social' ||
+      integration.deletedAt ||
+      integration.disabled ||
+      integration.refreshNeeded
+    ) {
+      return undefined;
+    }
+
+    const key = `${name}:${org}:${id}`;
+    const cached = await ioRedis.get(key);
+    if (cached && !forceRefresh) {
+      return JSON.parse(cached);
+    }
+
+    const provider = this._integrationManager.getSocialIntegration(
+      integration.providerIdentifier
+    );
+    let token = integration.token;
+    if (
+      forceRefresh ||
+      (dayjs(integration.tokenExpiration).isBefore(dayjs()) &&
+        !provider.noRefreshBeforeCall)
+    ) {
+      const data = await this._refreshIntegrationService.refresh(integration);
+      if (!data || !data.accessToken) {
+        return undefined;
+      }
+      token = data.accessToken;
+    }
+
+    try {
+      const result = await read(provider, {
+        internalId: integration.internalId,
+        token,
+      });
+      if (result) {
+        await ioRedis.set(key, JSON.stringify(result), 'EX', 600);
+      }
+      return result;
+    } catch (e) {
+      if (e instanceof RefreshToken && !forceRefresh) {
+        return this.readChannel(org, id, name, read, true);
+      }
+      console.warn(`Could not read the ${name} of a channel:`, {
+        platform: integration.providerIdentifier,
+        message: (e as Error)?.message,
+      });
+      return undefined;
+    }
+  }
+
+  async getChannelVideos(org: string, id: string) {
+    const videos = await this.readChannel(org, id, 'videos', (provider, channel) =>
+      provider.channelVideos?.(channel.internalId, channel.token)
+    );
+    if (!videos) {
+      return { videos: [] as ChannelVideo[], loaded: false };
+    }
+
+    // Most platforms only tell the views of now, so what a video won is counted
+    // from the views it had on an earlier day this was read
+    const today = dayjs().format('YYYY-MM-DD');
+    const key = `video-views:${org}:${id}`;
+    const days = await ioRedis.hgetall(key);
+    if (!days[today]) {
+      days[today] = JSON.stringify(
+        Object.fromEntries(videos.map((video) => [video.id, video.views]))
+      );
+      await ioRedis.hset(key, today, days[today]);
+      const old = Object.keys(days).filter(
+        (day) => day < dayjs().subtract(30, 'day').format('YYYY-MM-DD')
+      );
+      if (old.length) {
+        await ioRedis.hdel(key, ...old);
+      }
+    }
+    const week = dayjs().subtract(7, 'day').format('YYYY-MM-DD');
+    const since = Object.keys(days)
+      .filter((day) => day >= week && day < today)
+      .sort()[0];
+    const before = since ? JSON.parse(days[since]) : undefined;
+
+    return {
+      loaded: true,
+      videos: videos.map((video) =>
+        video.gained !== undefined || !before
+          ? video
+          : {
+              ...video,
+              // a video that wasn't there yet won all of its views since
+              gained: Math.max(0, video.views - (before[video.id] || 0)),
+              since,
+            }
+      ),
+    };
+  }
+
+  async getEarningProgress(org: string, id: string) {
+    return {
+      progress:
+        (await this.readChannel(org, id, 'earning', (provider, channel) =>
+          provider.earningProgress?.(channel.internalId, channel.token)
+        )) || null,
+    };
   }
 
   // Each metric's value for the whole period (the sum of its points, their

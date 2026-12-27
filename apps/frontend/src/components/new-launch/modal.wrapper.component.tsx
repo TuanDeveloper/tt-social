@@ -46,10 +46,10 @@ export const ModalWrapperComponent: FC<{
         <div className="absolute -top-[30px] left-0" ref={ref} />
       </div>
       <div
-        className="p-[32px] flex flex-col text-newTextColor bg-newBgColorInner rounded-[24px]"
+        className="tt-sheet p-[24px] mobile:p-[16px] flex flex-col text-newTextColor bg-newBgColorInner border border-newTableBorder rounded-[24px]"
       >
-        <div className="flex items-start mb-[24px]">
-          <div className="flex-1 text-[24px]">{title}</div>
+        <div className="flex items-center mb-[20px] pb-[16px] border-b border-newTableBorder">
+          <div className="flex-1 text-[20px] font-[700]">{title}</div>
           <div className="cursor-pointer" onClick={closeModal}>
             <svg
               xmlns="http://www.w3.org/2000/svg"

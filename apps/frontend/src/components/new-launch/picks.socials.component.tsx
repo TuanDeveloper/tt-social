@@ -44,7 +44,10 @@ export const IntegrationListRow: FC<{
     <div
       onClick={onClick}
       className={clsx(
-        'flex items-center gap-[12px] py-[8px] cursor-pointer select-none',
+        'flex items-center gap-[12px] p-[10px] rounded-[16px] border cursor-pointer select-none transition-colors',
+        selected
+          ? 'border-textItemFocused bg-boxFocused'
+          : 'border-newTableBorder hover:border-textItemFocused',
         !isBrandMark(integration.identifier) && dimmed && 'opacity-50'
       )}
     >
@@ -115,7 +118,7 @@ export const PicksSocialsComponent: FC<{
     return (
       <div
         className={clsx(
-          'flex flex-col gap-[4px]',
+          'flex flex-col gap-[8px]',
           locked && 'pointer-events-none'
         )}
       >
@@ -166,7 +169,7 @@ export const PicksSocialsComponent: FC<{
                       (p) => p.integration.id === integration.id
                     ) === -1
                       ? 'border-transparent'
-                      : 'border-[#622FF6]',
+                      : 'border-[#2F6BFF]',
                     !isBrandMark(integration.identifier) &&
                       dimChannel(integration)
                   )}

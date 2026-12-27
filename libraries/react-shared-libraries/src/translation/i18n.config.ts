@@ -1,3 +1,6 @@
+// the app is always in this language, whatever the browser asks for
+export const appLanguage = 'vi';
+// only for texts the app language has no translation of
 export const fallbackLng = 'en';
 export const languages = [
   fallbackLng,

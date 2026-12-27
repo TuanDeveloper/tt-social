@@ -95,6 +95,10 @@ If the channel is not found, the result contains output.errors.
                   .describe(
                     'The same metric over the previous period of the same length, when the platform can load it'
                   ),
+                seconds: z
+                  .boolean()
+                  .optional()
+                  .describe('The values are durations in seconds'),
                 average: z
                   .boolean()
                   .optional()
@@ -175,6 +179,7 @@ If the channel is not found, the result contains output.errors.
                     }
                   : {}),
                 ...(p.average ? { average: true } : {}),
+                ...(p.seconds ? { seconds: true } : {}),
                 ...(p.breakdowns?.length
                   ? {
                       breakdowns: p.breakdowns.map((b) => ({

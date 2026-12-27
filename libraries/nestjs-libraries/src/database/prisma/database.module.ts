@@ -14,6 +14,9 @@ import { PostsRepository } from '@gitroom/nestjs-libraries/database/prisma/posts
 import { IntegrationManager } from '@gitroom/nestjs-libraries/integrations/integration.manager';
 import { MediaService } from '@gitroom/nestjs-libraries/database/prisma/media/media.service';
 import { MediaRepository } from '@gitroom/nestjs-libraries/database/prisma/media/media.repository';
+import { MediaCleanupService } from '@gitroom/nestjs-libraries/database/prisma/media/media.cleanup.service';
+import { MembersService } from '@gitroom/nestjs-libraries/database/prisma/members/members.service';
+import { MembersRepository } from '@gitroom/nestjs-libraries/database/prisma/members/members.repository';
 import { NotificationsRepository } from '@gitroom/nestjs-libraries/database/prisma/notifications/notifications.repository';
 import { EmailService } from '@gitroom/nestjs-libraries/services/email.service';
 import { EncryptionService } from '@gitroom/nestjs-libraries/services/encryption.service';
@@ -96,6 +99,9 @@ import { AdminStatsService } from '@gitroom/nestjs-libraries/database/prisma/adm
     SignatureService,
     MediaService,
     MediaRepository,
+    MediaCleanupService,
+    MembersService,
+    MembersRepository,
     AgenciesService,
     AgenciesRepository,
     IntegrationManager,

@@ -57,20 +57,22 @@ const MetricComponent = () => {
     []
   );
   return (
-    <div className="my-[16px] mt-[16px] bg-sixth border-fifth border rounded-[4px] p-[24px] flex flex-col gap-[24px]">
-      <div className="mt-[4px]">Date Metrics</div>
+    <div className="tt-panel p-[22px] mobile:p-[16px] flex flex-col gap-[24px]">
+      <div className="text-[16px] font-[700]">{t('settings_clock', 'Clock')}</div>
       <Select name="metric" disableForm={true} label="" onChange={changeMetric} value={currentMetric ? 'US' : 'GLOBAL'}>
         {dateMetrics.map((metric) => (
           <option
             key={metric.value}
             value={metric.value}
           >
-            {metric.label}
+            {metric.value === 'US'
+              ? t('settings_clock_12', '12 hours (AM/PM)')
+              : t('settings_clock_24', '24 hours')}
           </option>
         ))}
       </Select>
 
-      <div className="mt-[4px]">{t('timezone', 'Timezone')}</div>
+      <div className="text-[16px] font-[700]">{t('timezone', 'Timezone')}</div>
       <Select
         name="timezone"
         disableForm={true}

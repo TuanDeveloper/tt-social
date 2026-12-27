@@ -158,7 +158,7 @@ export const DatePickerPanel: FC<{
                   : modifiers.outside
                   ? '!text-newTextColor/20 !font-[400]'
                   : dayjs(day).isSame(toPickerDate(newDayjs()), 'day')
-                  ? '!text-[#FC69FF] !font-[600]'
+                  ? '!text-newTableTextFocused !font-[600]'
                   : '!text-textItemBlur !font-[400]'
               )
             }
@@ -236,6 +236,7 @@ export const DatePickerPanel: FC<{
   return (
     <>
       <Calendar
+        locale={dayjs.locale()}
         onChange={changeDate('date')}
         value={toPickerDate(date)}
         dayClassName={(date, modifiers) => {
@@ -259,7 +260,7 @@ export const DatePickerPanel: FC<{
       <TimeInput
         onChange={changeDate('time')}
         format={isUSCitizen() ? '12' : '24'}
-        label="Pick time"
+        label={t('pick_time', 'Pick time')}
         classNames={{
           label: 'text-textColor py-[12px]',
           input:

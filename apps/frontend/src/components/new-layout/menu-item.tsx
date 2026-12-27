@@ -4,35 +4,33 @@ import { usePathname } from 'next/navigation';
 import clsx from 'clsx';
 import Link from 'next/link';
 
-export const MenuItem: FC<{ label: string; icon: ReactNode; path: string; onClick?: () => void }> = ({
-  label,
-  icon,
-  path,
-  onClick,
-}) => {
+// An entry of the dock: the icon over its name, with a light under the open one
+export const MenuItem: FC<{
+  label: string;
+  icon: ReactNode;
+  path: string;
+  onClick?: () => void;
+}> = ({ label, icon, path, onClick }) => {
   const currentPath = usePathname();
   const isActive = currentPath.indexOf(path) === 0;
 
   const className = clsx(
-    'group w-full min-w-0 minCustom:h-[54px] custom:h-[44px] minCustom:py-[8px] custom:py-[4px] px-0 minCustom:gap-[4px] custom:gap-[2px] flex flex-col font-[600] items-center justify-center rounded-[12px] hover:text-textItemFocused hover:bg-boxFocused transition-colors',
-    isActive ? 'text-textItemFocused bg-boxFocused' : 'text-textItemBlur'
+    'relative flex flex-col items-center justify-center gap-[4px] min-w-0 w-[88px] mobile:w-auto mobile:flex-1 h-[56px] rounded-[16px] text-[12px] mobile:text-[11px] font-[600] transition-colors hover:text-textItemFocused',
+    isActive ? 'tt-dock-active text-textItemFocused' : 'text-textItemBlur'
   );
 
   const inner = (
     <>
-      <div className="custom:scale-90 transition-transform">{icon}</div>
-      {/* one line, a long label (a translation) ends with … rather than
-          widening the menu, the full name is in the title. shrink-0: the
-          truncate overflow would otherwise let flex squash it on short screens */}
-      <div className="w-full shrink-0 truncate custom:text-[9px] minCustom:text-[10px] leading-[1.1] text-center">
-        {label}
-      </div>
+      <span className="shrink-0 flex items-center justify-center w-[22px] h-[22px]">
+        {icon}
+      </span>
+      <span className="max-w-full truncate">{label}</span>
     </>
   );
 
   if (onClick) {
     return (
-      <button onClick={onClick} title={label} className={className}>
+      <button type="button" onClick={onClick} className={className}>
         {inner}
       </button>
     );
@@ -42,8 +40,8 @@ export const MenuItem: FC<{ label: string; icon: ReactNode; path: string; onClic
     <Link
       prefetch={true}
       href={path}
-      title={label}
-      {...path.indexOf('http') === 0 && { target: '_blank' }}
+      aria-current={isActive ? 'page' : undefined}
+      {...(path.indexOf('http') === 0 && { target: '_blank' })}
       className={className}
     >
       {inner}

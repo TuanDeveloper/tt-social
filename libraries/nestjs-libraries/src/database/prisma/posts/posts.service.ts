@@ -706,7 +706,11 @@ export class PostsService {
 
   async getPostsMinified(orgId: string, query: GetPostsDto) {
     return minifyPosts({
-      posts: await this._postRepository.getPosts(orgId, query),
+      posts: await this._postRepository.getPosts(
+        orgId,
+        query,
+        !!query.includeAttachments
+      ),
     });
   }
 
@@ -1348,6 +1352,21 @@ export class PostsService {
   ): Promise<any[]> {
     const postList = [];
     const batchId = uuidv4();
+
+    // the server keeps no videos: a copy of an old post has only its cover
+    if (
+      (body.type === 'now' || body.type === 'schedule') &&
+      (await this._mediaService.hasPurged(
+        orgId,
+        body.posts.flatMap((post) =>
+          (post.value || []).flatMap((p) => p.image || [])
+        )
+      ))
+    ) {
+      throw new BadRequestException(
+        'Video hoặc ảnh cũ đã được xóa khỏi máy chủ sau khi đăng. Bạn hãy bỏ nó ra và chọn lại từ máy của mình.'
+      );
+    }
 
     // an automation of another organization or platform is never attached,
     // and one that was deleted since the editor loaded the post is removed

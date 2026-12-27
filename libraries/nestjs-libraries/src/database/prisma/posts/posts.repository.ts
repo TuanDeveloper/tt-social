@@ -263,6 +263,7 @@ export class PostsRepository {
       note: true,
       intervalInDays: true,
       group: true,
+      batchId: true,
       creationMethod: true,
       settings: true,
       ...(includeAttachments ? { image: true } : {}),
@@ -430,12 +431,15 @@ export class PostsRepository {
         select: {
           id: true,
           content: true,
+          image: true,
           publishDate: true,
           releaseURL: true,
           releaseId: true,
           state: true,
+          error: true,
           intervalInDays: true,
           group: true,
+          batchId: true,
           creationMethod: true,
           tags: {
             where: {

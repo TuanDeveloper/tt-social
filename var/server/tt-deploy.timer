@@ -1,0 +1,9 @@
+[Unit]
+Description=Look for a new version of TT Social
+
+[Timer]
+OnBootSec=3min
+OnUnitInactiveSec=1min
+
+[Install]
+WantedBy=timers.target

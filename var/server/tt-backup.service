@@ -1,0 +1,7 @@
+[Unit]
+Description=Back up the TT Social database
+
+[Service]
+Type=oneshot
+User=root
+ExecStart=/usr/local/lib/tt-social/backup.sh daily

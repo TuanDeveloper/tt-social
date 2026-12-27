@@ -155,7 +155,8 @@ export class AuthMiddleware implements NestMiddleware {
         throw new HttpForbiddenException();
       }
 
-      if (!user.activated) {
+      // waiting for the owner, or paused: every open session stops at once
+      if (!user.activated || user.access !== 'approved') {
         throw new HttpForbiddenException();
       }
 
