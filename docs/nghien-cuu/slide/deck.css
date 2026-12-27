@@ -1,0 +1,39 @@
+section { padding:112px 128px 160px; background:#F5F7FC; color:#3A4468; font-family:'Be Vietnam Pro', Arial, sans-serif; font-size:30px; line-height:1.45; display:flex; flex-direction:column; box-sizing:border-box; }
+section.dark { background:#0A0F2C; color:#C3CCEC; }
+h1, h2, h3, p, ul, ol { margin:0; }
+h1 { font-size:100px; line-height:1.12; font-weight:700; color:#F5F7FC; letter-spacing:-2px; }
+h2 { font-size:60px; line-height:1.18; font-weight:700; color:#0A0F2C; letter-spacing:-1px; }
+.dark h2 { color:#F5F7FC; }
+h3 { font-size:36px; line-height:1.3; font-weight:700; color:#0A0F2C; }
+.foot { position:absolute; left:128px; bottom:64px; width:1664px; font-size:24px; line-height:1.3; color:#66709A; }
+.dark .foot { color:#8E99C7; }
+.body { margin-top:56px; flex:1; display:flex; flex-direction:column; justify-content:space-between; }
+.row { display:flex; gap:32px; }
+.row > div { flex:1; }
+.card { background:#FFFFFE; border:2px solid #D9E0F2; border-radius:20px; padding:36px; box-sizing:border-box; }
+.card h3 { margin-bottom:16px; }
+.card p { font-size:28px; }
+.card li { margin-bottom:10px; }
+.sum { font-size:36px; line-height:1.4; font-weight:600; color:#0A0F2C; }
+table { width:100%; border-collapse:collapse; }
+th { text-align:left; font-size:26px; font-weight:600; color:#66709A; padding:14px 20px; border-bottom:3px solid #0A0F2C; }
+td { font-size:28px; line-height:1.35; padding:17px 20px; border-bottom:2px solid #D9E0F2; color:#3A4468; vertical-align:middle; }
+td.k { font-weight:700; color:#0A0F2C; }
+tr.hi td { background:#E3EBFF; color:#0A0F2C; }
+.ai { color:#1F55E0; }
+.shot { border-radius:16px; }
+.big { font-size:150px; line-height:1; font-weight:700; }
+.card .who { font-size:24px; font-weight:600; color:#66709A; margin-bottom:10px; }
+.card .who.ai { color:#1F55E0; }
+.card.key { background:#FFF0E9; border:3px solid #E8481C; }
+.card.key .who { color:#B2330F; }
+td.big-r { font-size:34px; }
+td.n { font-size:56px; line-height:1.1; font-weight:700; padding:18px 20px; }
+td.n.ai { color:#1F55E0; }
+td.ok { font-weight:700; color:#1F55E0; }
+td.mid { font-weight:700; color:#66709A; }
+td.no { font-weight:700; color:#B2330F; }
+tr.tall td { font-size:32px; padding:28px 20px; }
+.lead { font-size:48px; line-height:1.2; font-weight:700; color:#7FA5FF; }
+.checks .card { padding:44px 40px; }
+.checks .card li { font-size:34px; margin-bottom:18px; }
