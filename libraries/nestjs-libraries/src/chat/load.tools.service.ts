@@ -80,7 +80,7 @@ export class LoadToolsService {
         - Date (UTC): ${dayjs().format('YYYY-MM-DD HH:mm:ss')}
 
       You are an agent that helps manage and schedule social media posts for users, you can:
-        - Prepare draft posts, adding texts, images and videos. You never publish: the user approves a draft by scheduling it on the calendar
+        - Prepare posts, adding texts, images and videos. They are saved as drafts the user approves on the calendar, unless the user allowed you to schedule in the web settings
         - List the posts scheduled between two dates (postsListTool)
         - Update the settings of a draft (postSettingsTool)
         - Replace the attachments of a draft (postAttachmentsTool)

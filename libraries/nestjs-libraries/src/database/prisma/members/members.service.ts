@@ -27,6 +27,23 @@ export class MembersService {
     return this._membersRepository.setSetting('registration', mode);
   }
 
+  // Whether an assistant (MCP) may schedule and publish by itself. Only a
+  // person can turn it on, in the settings: no assistant tool reaches this.
+  async canAssistantSchedule(orgId: string) {
+    return (
+      (await this._membersRepository.getSetting(
+        `assistant-schedule:${orgId}`
+      )) === 'on'
+    );
+  }
+
+  setAssistantSchedule(orgId: string, enabled: boolean) {
+    return this._membersRepository.setSetting(
+      `assistant-schedule:${orgId}`,
+      enabled ? 'on' : 'off'
+    );
+  }
+
   // the access a new account starts with, false when nobody can sign up
   async newMemberAccess(): Promise<'approved' | 'pending' | false> {
     // the first account of the server is its owner

@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { Injectable } from '@nestjs/common';
 import { IntegrationService } from '@gitroom/nestjs-libraries/database/prisma/integrations/integration.service';
 import { PostsService } from '@gitroom/nestjs-libraries/database/prisma/posts/posts.service';
+import { MembersService } from '@gitroom/nestjs-libraries/database/prisma/members/members.service';
 import { makeId } from '@gitroom/nestjs-libraries/services/make.is';
 import { AllProvidersSettings } from '@gitroom/nestjs-libraries/dtos/posts/providers-settings/all.providers.settings';
 import { Integration } from '@prisma/client';
@@ -68,11 +69,15 @@ export const toMedia = (
 
 dayjs.extend(utc);
 
+const approvalRule = `Pass type schedule or now only when the user asked for it, otherwise draft.
+schedule and now take effect only when the user allowed it in the web settings ("Let the assistant schedule posts"), otherwise the post is saved as a draft. needsApproval in the result tells which one happened: when true, tell the user the post waits for them to schedule it on the calendar.`;
+
 @Injectable()
 export class IntegrationSchedulePostTool implements AgentToolInterface {
   constructor(
     private _postsService: PostsService,
-    private _integrationService: IntegrationService
+    private _integrationService: IntegrationService,
+    private _membersService: MembersService
   ) {}
   name = 'integrationSchedulePostTool';
   perPlatform = true;
@@ -96,7 +101,7 @@ export class IntegrationSchedulePostTool implements AgentToolInterface {
         },
       },
       description: platform
-        ? `Creates draft posts on the connected ${platform.name} channels. Every post is saved as a draft, whatever the type: a person approves it by scheduling it on the calendar.
+        ? `Creates posts on the connected ${platform.name} channels. ${approvalRule}
 Examples of the input shape:
 
 A single ${platform.name} post with one comment
@@ -112,7 +117,7 @@ On success, each item in output contains a previewUrl, a page that shows the pos
 If validation fails, the result contains output.errors describing what is wrong.`
         : `
 Use this when the user wants to create a social media post on their connected channels, based on the integrationSchema tool.
-Every post is saved as a draft, whatever the type: nothing is published until a person approves it by scheduling it on the calendar. Tell the user the post is waiting for their approval.
+${approvalRule}
 Examples of the input shape:
 
 A single LinkedIn post with one comment
@@ -157,8 +162,8 @@ If validation fails, the result contains output.errors describing what to fix; t
                 .enum(['draft', 'schedule', 'now'])
                 .describe(
                   platform
-                    ? 'What the user asked for. The post is always saved as a draft, for now pass the current date as the date'
-                    : 'What the user asked for, the post is always saved as a draft. If we pass now, we should pass the current date also'
+                    ? 'What the user asked for, for now pass the current date as the date'
+                    : 'What the user asked for. If we pass now, we should pass the current date also'
                 ),
               postsAndComments: z
                 .array(
@@ -249,6 +254,9 @@ If validation fails, the result contains output.errors describing what to fix; t
           (context?.requestContext as any)?.get('organization') as string
         ).id;
         const finalOutput = [];
+        const canSchedule = await this._membersService.canAssistantSchedule(
+          organizationId
+        );
 
         const integrations = {} as Record<string, Integration>;
         for (const post of inputData.socialPost) {
@@ -299,6 +307,19 @@ If validation fails, the result contains output.errors describing what to fix; t
             return {
               output: {
                 errors: `${validation.name}: Your post should have at least one character or one image.`,
+              },
+            };
+          }
+
+          // a date that passed would go out at once, that is what now is for
+          if (
+            canSchedule &&
+            post.type === 'schedule' &&
+            !dayjs.utc(post.date).isAfter(dayjs.utc())
+          ) {
+            return {
+              output: {
+                errors: `The date ${post.date} (UTC) is not in the future, nothing was created. Ask the user for another time.`,
               },
             };
           }
@@ -355,10 +376,11 @@ If validation fails, the result contains output.errors describing what to fix; t
             throw new Error('Integration not found');
           }
 
+          // a person approves the draft, unless they let the assistant schedule
+          const type = canSchedule ? post.type : 'draft';
           const output = await this._postsService.createPost(organizationId, {
             date: post.date,
-            // an assistant never publishes: a person approves the draft
-            type: 'draft',
+            type,
             shortLink: post.shortLink,
             tags: [],
             posts: [
@@ -398,8 +420,8 @@ If validation fails, the result contains output.errors describing what to fix; t
               platform: integration.providerIdentifier,
               integrationPicture: integration.picture || null,
               publishDate: dayjs.utc(post.date).format('YYYY-MM-DDTHH:mm:ss'),
-              type: 'draft' as const,
-              needsApproval: true,
+              type,
+              needsApproval: type === 'draft',
               content: post.postsAndComments[0]?.content || '',
               attachments: post.postsAndComments[0]?.attachments || [],
             }))

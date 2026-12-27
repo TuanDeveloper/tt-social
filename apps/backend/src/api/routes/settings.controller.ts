@@ -18,6 +18,8 @@ import { AdminAddTeamMemberDto } from '@gitroom/nestjs-libraries/dtos/settings/a
 import { UpdateTeamMemberRoleDto } from '@gitroom/nestjs-libraries/dtos/settings/update.team.member.role.dto';
 import { ShortlinkPreferenceDto } from '@gitroom/nestjs-libraries/dtos/settings/shortlink-preference.dto';
 import { AutoLinkPreviewDto } from '@gitroom/nestjs-libraries/dtos/settings/auto-link-preview.dto';
+import { AssistantScheduleDto } from '@gitroom/nestjs-libraries/dtos/settings/assistant-schedule.dto';
+import { MembersService } from '@gitroom/nestjs-libraries/database/prisma/members/members.service';
 import { ApiTags } from '@nestjs/swagger';
 import { AuthorizationActions, Sections } from '@gitroom/backend/services/auth/permissions/permission.exception.class';
 
@@ -25,7 +27,8 @@ import { AuthorizationActions, Sections } from '@gitroom/backend/services/auth/p
 @Controller('/settings')
 export class SettingsController {
   constructor(
-    private _organizationService: OrganizationService
+    private _organizationService: OrganizationService,
+    private _membersService: MembersService
   ) {}
 
   @Get('/team')
@@ -107,6 +110,21 @@ export class SettingsController {
       org.id,
       body.shortlink
     );
+  }
+
+  @Get('/assistant-schedule')
+  async getAssistantSchedule(@GetOrgFromRequest() org: Organization) {
+    return { enabled: await this._membersService.canAssistantSchedule(org.id) };
+  }
+
+  @Post('/assistant-schedule')
+  @CheckPolicies([AuthorizationActions.Create, Sections.ADMIN])
+  async updateAssistantSchedule(
+    @GetOrgFromRequest() org: Organization,
+    @Body() body: AssistantScheduleDto
+  ) {
+    await this._membersService.setAssistantSchedule(org.id, body.enabled);
+    return { enabled: body.enabled };
   }
 
   @Get('/auto-link-preview')
