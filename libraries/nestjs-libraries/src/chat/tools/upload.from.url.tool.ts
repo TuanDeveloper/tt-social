@@ -22,7 +22,7 @@ Returns the hosted media { id, path, status }, usable as an attachment (or as th
 With adjust set to true (off by default) the media is adjusted to the platforms' limits after the upload, for media a platform may reject as too large, too small or in an unsupported encoding: videos get their short side scaled to 1080 px (up or down, long side at most 1920 px) and are re-encoded to H.264 MP4 with AAC audio at up to 60 fps; images are only scaled down (short side at most 1080 px, long side at most 1920 px) and keep their format. GIF, AVIF, BMP and TIFF files are stored as uploaded.
 Without adjust the status is "ready" and the path is usable immediately. With adjust the status is "processing" until the adjusted file replaces the original at the same path, usually within seconds. A post published while it is processing uses the original, unadjusted file.`
         : `Upload a remote image or video into the media library from a public http(s) URL.
-Local or private files cannot be fetched by this tool: upload them with the Postiz CLI (postiz upload, https://docs.postiz.com/cli/introduction) or the public API (POST /public/v1/upload with an API key, https://docs.postiz.com/public-api/introduction).
+Local or private files cannot be fetched by this tool: upload them with uploadLocalFileTool or the public API (POST /public/v1/upload with an API key, https://docs.postiz.com/public-api/introduction).
 Use this before scheduling a post when the user provides an external media URL (not already hosted on our domain),
 so the attachment passes the upload-domain validation. Returns the hosted media { id, path, status } to use as an attachment (or as the src of an <img> in the content, when the channel rules say pictures go inside the content), or { error } on failure.
 Set adjust to true (off by default) to adjust the media to the platforms' limits after the upload, for media a platform may reject as too large, too small or in an unsupported encoding: videos get their short side scaled to 1080 px (up or down, long side at most 1920 px) and are re-encoded to H.264 MP4 with AAC audio at up to 60 fps; images are only scaled down (short side at most 1080 px, long side at most 1920 px) and keep their format. GIF, AVIF, BMP and TIFF files are stored as uploaded.
@@ -43,7 +43,7 @@ Without adjust the status is "ready" and the path can be used immediately. With 
           .describe(
             platform
               ? 'The public http(s) URL of the image or video to upload. Local files and private hosts are not supported'
-              : 'The public http(s) URL of the image or video to upload. Local files and private hosts are not supported, use the Postiz CLI (postiz upload) or POST /public/v1/upload instead'
+              : 'The public http(s) URL of the image or video to upload. Local files and private hosts are not supported, use uploadLocalFileTool or POST /public/v1/upload instead'
           ),
         adjust: z
           .boolean()

@@ -4,6 +4,7 @@ import {
   Controller,
   Get,
   Post,
+  Query,
   Req,
   UploadedFile,
   UseInterceptors,
@@ -15,6 +16,7 @@ import { FileInterceptor } from '@nestjs/platform-express';
 import { GetOrgFromRequest } from '@gitroom/nestjs-libraries/user/org.from.request';
 import { MediaService } from '@gitroom/nestjs-libraries/database/prisma/media/media.service';
 import { streamUploadOptions } from '@gitroom/nestjs-libraries/upload/multer.stream.engine';
+import { receiveChunk } from '@gitroom/nestjs-libraries/upload/chunk.upload';
 
 @ApiTags('Media')
 @Controller('/media-widget')
@@ -41,6 +43,27 @@ export class MediaWidgetController {
       file.originalname,
       adjust === 'true'
     );
+  }
+
+  // The same parts as /media/upload-chunk, for uploadLocalFileTool
+  @Post('/upload-chunk')
+  async uploadChunk(
+    @GetOrgFromRequest() org: Organization,
+    @Req() req: Request,
+    @Query()
+    query: { id: string; offset: string; total: string; name: string }
+  ) {
+    const file = await receiveChunk(org.id, req, query);
+    return file
+      ? this._mediaService.saveUploadSessionFile(
+          org.id,
+          // @ts-ignore
+          req.uploadSession,
+          file.filename,
+          file.path,
+          file.originalname
+        )
+      : { received: true };
   }
 
   @Get('/status')

@@ -266,14 +266,14 @@ export class MediaService {
     }
   }
 
-  async createUploadTicket(org: string, sessionId: string) {
+  async createUploadTicket(org: string, sessionId: string, seconds = 600) {
     await this.checkUploadSession(org, sessionId);
     const ticket = randomBytes(32).toString('hex');
     await ioRedis.set(
       `uploadTicket:${ticket}`,
       JSON.stringify({ org, sessionId }),
       'EX',
-      600
+      seconds
     );
     return ticket;
   }
