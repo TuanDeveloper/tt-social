@@ -39,6 +39,14 @@ export default async function AuthLayout({
               'Write once, schedule and publish to all your channels.'
             )}
           </div>
+          <div className="flex flex-wrap justify-center gap-[16px] text-[13px] text-[#B0BBE6]">
+            <a href="/privacy" className="underline hover:text-white">
+              {t('privacy_policy', 'Privacy Policy')}
+            </a>
+            <a href="/terms" className="underline hover:text-white">
+              {t('terms_of_service', 'Terms of Service')}
+            </a>
+          </div>
         </div>
       </div>
     </MantineWrapper>
