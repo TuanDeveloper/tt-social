@@ -31,13 +31,13 @@ export class PostAttachmentsTool implements AgentToolInterface {
         },
       },
       description: platform
-        ? `Replaces the attachments (media) of an existing ${platform.name} post (scheduled or draft) that was not published yet, by the "id" of the post.
+        ? `Replaces the attachments (media) of an draft ${platform.name} post, by the "id" of the post.
 Only the attachments change - the content, the settings and the publish date stay exactly as they are.
 The list replaces all the existing attachments: anything that is not in it is removed, and an empty list removes all of them.
 Only the attachments of the main post are changed, the attachments of its comments stay as they are.
 If validation fails, the result contains output.errors describing what is wrong.`
         : `
-Replace the attachments (media) of an existing post (scheduled or draft) that was NOT published yet.
+Replace the attachments (media) of an existing draft. A post that a person already scheduled is approved and cannot be changed here.
 Only the attachments change - the content, the settings and the publish date stay exactly as they are.
 Find the post first (list your posts) and pass its "id" here.
 The attachments you pass REPLACE all the existing ones: pass the full list the post should have, anything you don't pass is removed, and an empty list removes all the attachments.
@@ -82,6 +82,11 @@ If validation fails, the result contains output.errors describing what to fix; t
         }
 
         try {
+          await this._postsService.assertAssistantCanEdit(
+            organizationId,
+            inputData.id
+          );
+
           const output = await this._postsService.updatePostAttachments(
             organizationId,
             inputData.id,

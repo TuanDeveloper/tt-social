@@ -95,7 +95,7 @@ export class IntegrationSchedulePostTool implements AgentToolInterface {
         },
       },
       description: platform
-        ? `Creates draft, scheduled or immediate posts on the connected ${platform.name} channels.
+        ? `Creates draft posts on the connected ${platform.name} channels. Every post is saved as a draft, whatever the type: a person approves it by scheduling it on the calendar.
 Examples of the input shape:
 
 A single ${platform.name} post with one comment
@@ -110,7 +110,8 @@ The settings of each post follow the settings schema of its channel. Existing po
 On success, each item in output contains a previewUrl, a page that shows the post.
 If validation fails, the result contains output.errors describing what is wrong.`
         : `
-Use this when the user wants to create a draft, scheduled, or immediate social media post on their connected channels, based on the integrationSchema tool.
+Use this when the user wants to create a social media post on their connected channels, based on the integrationSchema tool.
+Every post is saved as a draft, whatever the type: nothing is published until a person approves it by scheduling it on the calendar. Tell the user the post is waiting for their approval.
 Examples of the input shape:
 
 A single LinkedIn post with one comment
@@ -151,8 +152,8 @@ If validation fails, the result contains output.errors describing what to fix; t
                 .enum(['draft', 'schedule', 'now'])
                 .describe(
                   platform
-                    ? 'draft, schedule, or now to publish immediately, with the current date as the date'
-                    : 'The type of the post, if we pass now, we should pass the current date also'
+                    ? 'What the user asked for. The post is always saved as a draft, for now pass the current date as the date'
+                    : 'What the user asked for, the post is always saved as a draft. If we pass now, we should pass the current date also'
                 ),
               postsAndComments: z
                 .array(
@@ -224,6 +225,10 @@ If validation fails, the result contains output.errors describing what to fix; t
               // the tool input to the widget
               publishDate: z.string().optional().describe('UTC time'),
               type: z.enum(['draft', 'schedule', 'now']).optional(),
+              needsApproval: z
+                .boolean()
+                .optional()
+                .describe('The post waits for a person to schedule it'),
               content: z.string().optional().describe('The content of the post'),
               attachments: z
                 .array(attachment)
@@ -331,7 +336,8 @@ If validation fails, the result contains output.errors describing what to fix; t
 
           const output = await this._postsService.createPost(organizationId, {
             date: post.date,
-            type: post.type as 'draft' | 'schedule' | 'now',
+            // an assistant never publishes: a person approves the draft
+            type: 'draft',
             shortLink: post.shortLink,
             tags: [],
             posts: [
@@ -371,7 +377,8 @@ If validation fails, the result contains output.errors describing what to fix; t
               platform: integration.providerIdentifier,
               integrationPicture: integration.picture || null,
               publishDate: dayjs.utc(post.date).format('YYYY-MM-DDTHH:mm:ss'),
-              type: post.type,
+              type: 'draft' as const,
+              needsApproval: true,
               content: post.postsAndComments[0]?.content || '',
               attachments: post.postsAndComments[0]?.attachments || [],
             }))

@@ -207,6 +207,21 @@ export class PostsService {
     );
   }
 
+  // A person approves a post by scheduling it. From then on an assistant may
+  // not change what was approved, it can only work on drafts.
+  async assertAssistantCanEdit(orgId: string, postId: string) {
+    const post = await this._postRepository.getPostById(postId, orgId);
+    if (!post) {
+      throw new NotFoundException('Post not found');
+    }
+
+    if (post.state !== 'DRAFT') {
+      throw new BadRequestException(
+        'This post was already approved by a person, an assistant can only change drafts. Ask the user to change it on the calendar, or to save it as a draft first'
+      );
+    }
+  }
+
   async updateReleaseId(orgId: string, postId: string, releaseId: string) {
     const post = await this._postRepository.getPostById(postId, orgId);
 

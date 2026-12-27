@@ -25,12 +25,12 @@ export class PostSettingsTool implements AgentToolInterface {
         },
       },
       description: platform
-        ? `Updates the provider settings of an existing ${platform.name} post (scheduled or draft) that was not published yet, by the "id" of the post.
+        ? `Updates the provider settings of an draft ${platform.name} post, by the "id" of the post.
 Only the settings change - the content and the publish date stay exactly as they are.
 The settings are merged into the existing ones: a key that is not passed stays as it is. The keys are those of the settings schema of the channel.
 If validation fails, the result contains output.errors describing what is wrong.`
         : `
-Update the provider settings of an existing post (scheduled or draft) that was NOT published yet.
+Update the provider settings of an existing draft. A post that a person already scheduled is approved and cannot be changed here.
 Only the settings change - the content and the publish date stay exactly as they are.
 Find the post first (list your posts) and pass its "id" here.
 The settings are merged into the existing ones, so only pass the keys you want to change; anything you don't pass stays as it is.
@@ -94,6 +94,11 @@ If validation fails, the result contains output.errors describing what to fix; t
         );
 
         try {
+          await this._postsService.assertAssistantCanEdit(
+            organizationId,
+            inputData.id
+          );
+
           const output = await this._postsService.updatePostSettings(
             organizationId,
             inputData.id,

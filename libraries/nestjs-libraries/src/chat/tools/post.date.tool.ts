@@ -26,15 +26,15 @@ export class PostDateTool implements AgentToolInterface {
         },
       },
       description: platform
-        ? `Moves an existing ${platform.name} post (scheduled or draft) that was not published yet to a new publish date, by the "id" of the post.
-Only the date changes - the content, the settings, the attachments and the state stay exactly as they are: a scheduled post is published at the new date, a draft stays a draft.
+        ? `Moves an draft ${platform.name} post to a new publish date, by the "id" of the post.
+Only the date changes - the content, the settings, the attachments and the state stay exactly as they are: a draft stays a draft.
 It moves the post on one channel, with its comments. A post created for several channels has a separate id on each channel.
 A repeating post is listed once per repetition with the same id - moving it moves the start of the series, and all the repetitions follow the new date.
 The new date must be in the future.
 If validation fails, the result contains output.errors describing what is wrong.`
         : `
-Move an existing post (scheduled or draft) that was NOT published yet to a new publish date.
-Only the date changes - the content, the settings, the attachments and the state stay exactly as they are: a scheduled post is published at the new date, a draft stays a draft.
+Move an existing draft to a new publish date. A post that a person already scheduled is approved and cannot be moved here.
+Only the date changes - the content, the settings, the attachments and the state stay exactly as they are: a draft stays a draft.
 Find the post first (list your posts) and pass its "id" here.
 It moves the post on that one channel (with its comments) - when the same post was created for several channels, call it once per post id.
 A repeating post is listed once per repetition with the same id - moving it moves the start of the series, and all the repetitions follow the new date.
@@ -83,6 +83,11 @@ If validation fails, the result contains output.errors describing what to fix; t
         }
 
         try {
+          await this._postsService.assertAssistantCanEdit(
+            organizationId,
+            inputData.id
+          );
+
           const output = await this._postsService.updatePostDate(
             organizationId,
             inputData.id,
